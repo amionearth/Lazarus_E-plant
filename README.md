@@ -9,7 +9,7 @@ Welcome! Use this repository as the starting point for your team's project docum
 3. Name your repository using your team name, for example: `team-name-botjungle-2026`.
 4. Set your new repository visibility to **Public** so the organisers can review it.
 5. In your new repository, open [PROJECT_SUBMISSION.md](PROJECT_SUBMISSION.md) and fill in every relevant section.
-6. Add your source code, circuit diagrams, photos, and other project files in clearly named folders.
+6. Add your source code,circuit diagrams, photos, and other project files in clearly named folders.
 7. Share your new repository link with the organisers using the submission channel/instructions provided by them.
 
 ## Suggested project structure
