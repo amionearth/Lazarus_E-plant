@@ -1,29 +1,34 @@
-# E-plant
+# BotJungle 2.0 Buildathon — Project Submission Template
 
-E-plant is a public GitHub repository owned by [@amionearth](https://github.com/amionearth).
+Welcome! Use this repository as the starting point for your team's project documentation.
 
-## About
+## For participants
 
-This repository is currently empty, with no application source code or documentation added yet.
+1. Open this repository: https://github.com/Mrsmarter105/botjungle-buildathon-submissions
+2. Click **Use this template** → **Create a new repository**.
+3. Name your repository using your team name, for example: `team-name-botjungle-2026`.
+4. Set your new repository visibility to **Public** so the organisers can review it.
+5. In your new repository, open [PROJECT_SUBMISSION.md](PROJECT_SUBMISSION.md) and fill in every relevant section.
+6. Add your source code, circuit diagrams, photos, and other project files in clearly named folders.
+7. Share your new repository link with the organisers using the submission channel/instructions provided by them.
 
-## Getting Started
+## Suggested project structure
 
-No setup instructions are currently available. Add project source files to begin developing E-plant.
+```text
+your-team-repository/
+├── README.md
+├── PROJECT_SUBMISSION.md
+├── src/                 # Source code
+├── hardware/            # Circuit diagrams, CAD, wiring
+├── media/               # Photos and demo screenshots
+└── docs/                # Extra documentation
+```
 
-## Contributing
+## Important
 
-Contributions are welcome once the project structure and development workflow are defined.
+- Do not upload passwords, API keys, access tokens, or private personal information.
+- Make sure your README explains how to run or reproduce your project.
+- Credit external libraries, datasets, designs, and code that you use.
+- Do not upload files you do not have permission to share.
 
-1. Fork the repository.
-2. Create a feature branch.
-3. Commit your changes.
-4. Open a pull request.
-
-## License
-
-No license has been selected for this repository. Review the repository owner before using or distributing any future project code.
-
-## Repository
-
-- [View the project on GitHub](https://github.com/amionearth/E-plant)
-- [Open an issue](https://github.com/amionearth/E-plant/issues)
+Good luck, and build something interesting!
