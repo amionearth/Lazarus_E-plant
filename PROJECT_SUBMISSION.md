@@ -47,9 +47,9 @@
 
 ## 6. Demo
 
-- **Demo video link (if available):** *add link here*
+- **Demo video link (if available):** [phtos and videos](https://youtube.com/shorts/dALJdPrJ8N8?si=95wjorjT8TefgF36)
 - **Photos / screenshots:** [videos and photo](https://github.com/amionearth/Lazarus_E-plant/tree/main/media)
-- **Circuit diagram / CAD / block diagram:** Add files to the `hardware/` folder.
+- **Circuit diagram / CAD / block diagram:** [youtuve](https://youtube.com/shorts/dALJdPrJ8N8?si=95wjorjT8TefgF36)
 
 ## 7. Challenges and future improvements
 
@@ -69,4 +69,4 @@ Open-source tools and models: Cactus Compute (Whistle, Mirage), LiquidAI LFM2.5,
 We confirm that this project is our team's work and that all third-party material is credited above.
 
 - **Team leader name:** Muhammed Ameen
-- **Date:** *add submission date*
+- **Date:** *29-11-2026*
