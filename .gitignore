@@ -43,6 +43,10 @@ results/
 *.mp4
 *.webm
 
+# Checked-in project photos and demo videos
+!media/
+!media/**
+
 # Model caches and vendor weights
 weights/
 .ultralytics/
