@@ -1,5 +1,15 @@
 # SPROUT Architecture & Integration Changes
 
+## Phone Head and Media Reverification (2026-11-29)
+- Request camera and microphone permission synchronously from the initial user tap before awaiting AudioContext setup, preserving Safari's transient user activation; keep the start overlay available after failures so the user can retry.
+- Restore the face petting gesture on pointer release so taps trigger the original rig's poke, blush, blink, and bounce behavior even when the developer panel is omitted.
+- Loaded the preserved face module's `integration.js` on the phone page so its public `window.Sprout` API drives the original 60 FPS animation engine and six face protocol messages.
+- Replaced ad-hoc microphone resampling with an AudioWorklet that emits 16 kHz mono Int16 PCM in 1280-sample chunks; camera frames keep the selected native camera dimensions and are sent through the same WSS socket.
+- Added permission, native camera size, microphone frame count, signal peak, and freshness telemetry to `/api/status`, `/api/system/stats`, and the laptop Phone tab.
+- Connected received phone PCM to a bounded background KIWI wake-word and Whistle transcription worker. Started the prioritized speech queue in the application lifecycle and wired Piper TTS plus phone playback completion back into the queue.
+- Added camera-only permission fallback when microphone permission is denied, while reporting mic unavailability to the dashboard.
+- Added regression coverage for original face/worklet asset delivery, permission telemetry, audio frame ingestion, and phone source metrics.
+
 This document details all technical rationale and modifications made when unifying original source modules into `SPROUT_MASTER`.
 
 ## 1. Safety & Rover Control

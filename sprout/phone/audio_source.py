@@ -40,6 +40,9 @@ class PhoneAudioSource(BaseAudioSource):
     def __init__(self, sample_rate: int = 16000) -> None:
         super().__init__(sample_rate)
         self.last_chunk_time: float = 0.0
+        self.chunk_count: int = 0
+        self.sample_count: int = 0
+        self.last_peak: int = 0
 
     def start(self) -> None:
         self.is_active = True
@@ -51,14 +54,31 @@ class PhoneAudioSource(BaseAudioSource):
 
     def feed_pcm_bytes(self, pcm_bytes: bytes) -> None:
         """Called when a binary audio packet arrives from /ws/phone."""
-        if not self.is_active or not self.callback:
+        if not self.is_active:
             return
         try:
             samples = np.frombuffer(pcm_bytes, dtype=np.int16)
+            if samples.size == 0:
+                return
             self.last_chunk_time = time.monotonic()
-            self.callback(samples)
+            self.chunk_count += 1
+            self.sample_count += int(samples.size)
+            self.last_peak = int(np.max(np.abs(samples.astype(np.int32))))
+            if self.callback:
+                self.callback(samples.copy())
         except Exception as exc:
             logger.error("Error parsing PCM audio chunk from phone: %s", exc)
+
+    def get_metrics(self) -> dict[str, int | float | bool]:
+        age = time.monotonic() - self.last_chunk_time if self.last_chunk_time else 999.0
+        return {
+            "active": self.is_active,
+            "chunks": self.chunk_count,
+            "samples": self.sample_count,
+            "peak": self.last_peak,
+            "age_seconds": round(age, 2),
+            "streaming": self.is_active and age < 1.0,
+        }
 
 
 class LaptopMicSource(BaseAudioSource):

@@ -11,6 +11,7 @@ from sprout.server.ws_phone import global_audio_source, global_frame_source
 def test_phone_websocket_handshake_and_frames():
     app = create_app(sim_mode=True)
     client = TestClient(app)
+    global_audio_source.start()
 
     with client.websocket_connect("/ws/phone") as ws:
         # 1. Phone sends hello
@@ -18,6 +19,10 @@ def test_phone_websocket_handshake_and_frames():
             "type": "hello",
             "ua": "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X)",
             "screen": "393x852"
+        }))
+        ws.send_text(json.dumps({
+            "type": "permissions", "camera": True, "mic": True, "audio": True,
+            "width": 1280, "height": 720
         }))
 
         # 2. Phone sends ping -> expects pong
@@ -36,6 +41,31 @@ def test_phone_websocket_handshake_and_frames():
         dummy_pcm = b"\x00\x00" * 1280
         audio_payload = b"\x02" + dummy_pcm
         ws.send_bytes(audio_payload)
+        assert global_audio_source.get_metrics()["chunks"] >= 1
 
         # 5. Audio ended notification
         ws.send_text(json.dumps({"type": "audio_ended", "id": "speech_101"}))
+        status = client.get("/api/status").json()
+        assert status["phone_permissions"]["camera"] is True
+        assert status["phone_permissions"]["mic"] is True
+        assert status["phone_permissions"]["width"] == 1280
+    global_audio_source.stop()
+
+
+def test_phone_page_loads_original_face_integration_and_audio_worklet():
+    client = TestClient(create_app(sim_mode=True))
+    page = client.get("/phone")
+    assert page.status_code == 200
+    assert "/face/integration.js" in page.text
+    assert "/phone/audio-worklet.js" in page.text
+    assert "sprout-svg" in page.text
+    assert "dev-panel" not in page.text
+
+    phone_js = client.get("/phone.js").text
+    assert "getUserMedia({" in phone_js
+    assert 'addEventListener("pointerup"' in phone_js
+    assert "window.Sprout?.poke()" in phone_js
+
+    worklet = client.get("/phone/audio-worklet.js")
+    assert worklet.status_code == 200
+    assert "registerProcessor(\"sprout-pcm-capture\"" in worklet.text

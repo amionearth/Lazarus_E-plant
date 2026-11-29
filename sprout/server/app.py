@@ -33,6 +33,8 @@ from sprout.rover.calibration import SensorCalibrator
 from sprout.rover.esp_client import EspRoverClient
 from sprout.rover.sim_rover import SimRover
 from sprout.server.ws_phone import global_audio_source, global_frame_source
+from sprout.voice.engines.tts.piper import PiperTTS
+from sprout.voice.phone_pipeline import PhoneVoicePipeline
 
 logger = logging.getLogger("sprout.server")
 
@@ -80,7 +82,24 @@ def create_app(sim_mode: bool = False, config_path: Optional[Path | str] = None)
             duration=getattr(job, "duration_s", 2.5),
         )
 
-    speech_manager = SpeechManager(phone_deliver_fn=deliver_to_phone)
+    piper = PiperTTS(voice_path=str(REPO_ROOT / config.get("voice", {}).get("tts", {}).get(
+        "voice_path", "models/en_US-lessac-medium.onnx"
+    )))
+
+    async def synthesize_speech(text: str, speed: float, pitch: float) -> tuple[str, float]:
+        output = OUTPUTS_DIR / f"speech_{int(time.time() * 1000)}_{os.getpid()}.wav"
+        result = await asyncio.to_thread(
+            piper.generate,
+            text,
+            output,
+            speed=speed,
+            pitch=pitch,
+            volume=config.get("voice", {}).get("tts", {}).get("volume", 1.0),
+            kid_mode=config.get("voice", {}).get("tts", {}).get("kid_voice", True),
+        )
+        return str(output), float(result.get("audio_duration", 2.5))
+
+    speech_manager = SpeechManager(tts_synthesizer=synthesize_speech, phone_deliver_fn=deliver_to_phone)
     drives = DriveEvaluator(
         sun_dwell_seconds=config.get("behavior", {}).get("sun_dwell_seconds", 5.0),
         lonely_after_seconds=config.get("behavior", {}).get("lonely_after_seconds", 30.0),
@@ -109,6 +128,7 @@ def create_app(sim_mode: bool = False, config_path: Optional[Path | str] = None)
     # Connected WebSockets
     dashboard_sockets: set[WebSocket] = set()
     phone_sockets: set[WebSocket] = set()
+    phone_permissions: dict[str, Any] = {"camera": False, "mic": False, "audio": False, "width": 0, "height": 0}
 
     async def broadcast_to_phone(message: dict[str, Any]) -> None:
         for ws in tuple(phone_sockets):
@@ -185,6 +205,8 @@ def create_app(sim_mode: bool = False, config_path: Optional[Path | str] = None)
                         "connected_phones": len(phone_sockets),
                         "fps": round(global_frame_source.measured_fps, 1),
                         "dropped_frames": global_frame_source.dropped_count,
+                        "phone_permissions": dict(phone_permissions),
+                        "mic_metrics": global_audio_source.get_metrics(),
                         "recent_speech": world.dialogue_history[-5:] if world.dialogue_history else [],
                     }
                     if sim_mode and isinstance(rover, SimRover):
@@ -212,7 +234,11 @@ def create_app(sim_mode: bool = False, config_path: Optional[Path | str] = None)
         logger.info("Initializing SPROUT Server subsystems (sim_mode=%s)...", sim_mode)
         await rover.start()
         await behavior_engine.start()
-        global_audio_source.start()
+        speech_manager.start()
+        app.state.phone_voice_pipeline = PhoneVoicePipeline(
+            global_audio_source, face_bridge, speech_manager, asyncio.get_running_loop()
+        )
+        app.state.phone_voice_pipeline.start()
         _bg_tasks.append(asyncio.create_task(dashboard_telemetry_loop()))
 
     @app.on_event("shutdown")
@@ -222,7 +248,10 @@ def create_app(sim_mode: bool = False, config_path: Optional[Path | str] = None)
             t.cancel()
         await behavior_engine.stop()
         await rover.stop()
-        global_audio_source.stop()
+        voice_pipeline = getattr(app.state, "phone_voice_pipeline", None)
+        if voice_pipeline:
+            voice_pipeline.stop()
+        speech_manager.stop()
 
     # -----------------------------------------------------------------------
     # HTTP View Routes
@@ -249,6 +278,13 @@ def create_app(sim_mode: bool = False, config_path: Optional[Path | str] = None)
             return FileResponse(phone_js, media_type="application/javascript")
         return Response(content="// phone.js not found", media_type="application/javascript", status_code=404)
 
+    @app.get("/phone/audio-worklet.js")
+    async def get_phone_audio_worklet() -> Response:
+        worklet_js = phone_dir / "audio-worklet.js"
+        if worklet_js.exists():
+            return FileResponse(worklet_js, media_type="application/javascript")
+        return Response(content="// audio worklet not found", media_type="application/javascript", status_code=404)
+
     @app.get("/trainer", response_class=HTMLResponse)
     async def get_trainer() -> Response:
         trainer_index = trainer_dir / "index.html"
@@ -270,6 +306,10 @@ def create_app(sim_mode: bool = False, config_path: Optional[Path | str] = None)
             "phone_url": phone_url,
             "connected_phones": len(phone_sockets),
             "connected_dashboards": len(dashboard_sockets),
+            "phone_permissions": dict(phone_permissions),
+            "camera_metrics": global_frame_source.get_metrics(),
+            "mic_metrics": global_audio_source.get_metrics(),
+            "voice_pipeline": getattr(getattr(app.state, "phone_voice_pipeline", None), "get_status", lambda: {"running": False})(),
             "current_emotion": face_bridge.current_emotion,
             "is_speaking": face_bridge.is_speaking,
             "is_listening": face_bridge.is_listening,
@@ -305,6 +345,7 @@ def create_app(sim_mode: bool = False, config_path: Optional[Path | str] = None)
                 "behavior_running": behavior_engine._running,
                 "camera_fps": round(global_frame_source.measured_fps, 1),
                 "audio_active": global_audio_source.is_active,
+                "audio_metrics": global_audio_source.get_metrics(),
             }
         }
 
@@ -512,6 +553,7 @@ def create_app(sim_mode: bool = False, config_path: Optional[Path | str] = None)
             "is_speaking": speech_manager.is_speaking,
             "queue_size": len(speech_manager._queue),
             "recent_speech": behavior_engine.world.dialogue_history[-10:],
+            "phone_pipeline": getattr(getattr(app.state, "phone_voice_pipeline", None), "get_status", lambda: {"running": False})(),
         }
 
     # -----------------------------------------------------------------------
@@ -583,6 +625,7 @@ def create_app(sim_mode: bool = False, config_path: Optional[Path | str] = None)
 
     @app.websocket("/ws/phone")
     async def ws_phone_handler(websocket: WebSocket) -> None:
+        nonlocal phone_permissions
         await websocket.accept()
         phone_sockets.add(websocket)
         logger.info("Phone client connected.")
@@ -612,16 +655,32 @@ def create_app(sim_mode: bool = False, config_path: Optional[Path | str] = None)
                         face_bridge.handle_client_ready(text_data)
                     elif mtype == "client_state":
                         face_bridge.handle_client_state(text_data)
+                    elif mtype == "permissions":
+                        phone_permissions = {
+                            "camera": bool(text_data.get("camera")),
+                            "mic": bool(text_data.get("mic")),
+                            "audio": bool(text_data.get("audio")),
+                            "width": int(text_data.get("width") or 0),
+                            "height": int(text_data.get("height") or 0),
+                            "error": str(text_data.get("error", ""))[:240],
+                        }
+                        await broadcast_to_dashboard({"type": "phone_permissions", **phone_permissions})
                     elif mtype == "ping":
                         await websocket.send_json({"type": "pong", "t": text_data.get("t", 0)})
+                    elif mtype == "audio_started":
+                        face_bridge.is_speaking = True
+                        await broadcast_to_dashboard({"type": "audio_started", "id": text_data.get("id")})
                     elif mtype == "audio_ended":
                         logger.info("Phone completed speech playback: %s", text_data.get("id"))
                         face_bridge.is_speaking = False
+                        speech_manager.on_audio_ended(str(text_data.get("id", "")))
                         await broadcast_to_dashboard({"type": "audio_ended", "id": text_data.get("id")})
         except (WebSocketDisconnect, RuntimeError):
             pass
         finally:
             phone_sockets.discard(websocket)
+            if not phone_sockets:
+                phone_permissions = {"camera": False, "mic": False, "audio": False, "width": 0, "height": 0}
             logger.info("Phone client disconnected.")
 
     # State handles

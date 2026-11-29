@@ -107,6 +107,20 @@ function updateLiveTelemetry(data) {
   $("phone-connected-count").textContent = data.connected_phones;
   $("phone-fps-val").textContent = `${data.fps} fps`;
   $("phone-dropped-val").textContent = data.dropped_frames;
+  const permissions = data.phone_permissions || {};
+  const cameraStatus = $("phone-camera-status");
+  const micStatus = $("phone-mic-status");
+  const micLevel = $("phone-mic-level");
+  if (cameraStatus) {
+    cameraStatus.textContent = permissions.camera
+      ? `Streaming ${permissions.width || "?"} × ${permissions.height || "?"}`
+      : (permissions.error || (data.connected_phones ? "Grant camera permission on phone" : "Waiting for phone"));
+  }
+  if (micStatus) {
+    const mic = data.mic_metrics || {};
+    micStatus.textContent = permissions.mic && mic.streaming ? "Streaming" : (permissions.mic ? "Permission granted; waiting for audio" : "Grant microphone permission on phone");
+    micLevel.textContent = mic.chunks ? `${mic.chunks} chunks · peak ${mic.peak}/32767 · ${mic.age_seconds}s ago` : "No audio frames received";
+  }
 
   // Simulation Arena
   if (data.sim) {

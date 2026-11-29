@@ -1,436 +1,242 @@
-/**
- * SPROUT Phone Client — Vector Face Display, Camera & Microphone Transport.
- * Strictly presents Sprout's vector face, active Listening badge, and speech captions.
- */
-
+/** SPROUT phone head: original face API plus phone camera/microphone ingress. */
 (function () {
   "use strict";
 
-  // Elements
-  const startOverlay = document.getElementById("start-overlay");
-  const characterContainer = document.getElementById("character-container");
-  const listeningIndicator = document.getElementById("listening-indicator");
-  const speechCaption = document.getElementById("speech-caption");
-  const hiddenVideo = document.getElementById("hidden-video");
+  const $ = (id) => document.getElementById(id);
+  const overlay = $("start-overlay");
+  const video = $("hidden-video");
+  const caption = $("speech-caption");
+  const listening = $("listening-indicator");
+  const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+  let socket;
+  let stream;
+  let audioContext;
+  let audioNode;
+  let cameraTimer;
+  let pingTimer;
+  let started = false;
+  let speaking = false;
+  let captionTimer;
 
-  let ws = null;
-  let audioCtx = null;
-  let mediaStream = null;
-  let audioProcessor = null;
-  let cameraTimer = null;
-  let pingTimer = null;
-  let isMutedForPlayback = false;
-  let captionFadeTimeout = null;
+  const setEmotion = (name, intensity) => window.Sprout?.setEmotion(name, { intensity });
+  const sendJson = (message) => {
+    if (socket?.readyState === WebSocket.OPEN) socket.send(JSON.stringify(message));
+  };
 
-  // 1. Initialize Sprout Animation Engine immediately
-  function initSproutEngine() {
-    if (window.Sprout) return;
-    try {
-      if (window.SproutEngine) {
-        window.Sprout = new window.SproutEngine();
-        window.Sprout.setEmotion("idle", 0.5);
-        console.log("SproutEngine successfully initialized.");
-      }
-    } catch (err) {
-      console.error("Failed to initialize SproutEngine:", err);
-    }
+  function connect() {
+    const scheme = location.protocol === "https:" ? "wss:" : "ws:";
+    socket = new WebSocket(`${scheme}//${location.host}/ws/phone`);
+    socket.binaryType = "arraybuffer";
+    socket.onopen = () => {
+      sendJson({ type: "hello", ua: navigator.userAgent, screen: `${innerWidth}x${innerHeight}` });
+      reportPermissions();
+      clearInterval(pingTimer);
+      pingTimer = setInterval(() => sendJson({ type: "ping", t: Date.now() }), 5000);
+    };
+    socket.onmessage = ({ data }) => {
+      if (typeof data !== "string") return;
+      try { handleServerMessage(JSON.parse(data)); }
+      catch (error) { console.warn("Invalid server message", error); }
+    };
+    socket.onclose = () => {
+      clearInterval(pingTimer);
+      if (started) setTimeout(connect, 2000);
+    };
+    socket.onerror = (error) => console.error("Phone WebSocket error", error);
   }
 
-  // Auto-start animation on script load
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", initSproutEngine);
-  } else {
-    initSproutEngine();
-  }
-
-  // Petting interaction: Tapping character triggers poke/blush reaction
-  if (characterContainer) {
-    characterContainer.addEventListener("click", () => {
-      if (window.Sprout && typeof window.Sprout.poke === "function") {
-        window.Sprout.poke();
-      }
+  function reportPermissions() {
+    const camera = Boolean(stream?.getVideoTracks().some((track) => track.readyState === "live"));
+    const mic = Boolean(stream?.getAudioTracks().some((track) => track.readyState === "live"));
+    sendJson({
+      type: "permissions", camera, mic, audio: Boolean(audioContext),
+      width: video.videoWidth || 0, height: video.videoHeight || 0,
     });
   }
 
-  // 2. Initial Tap to Start (Synchronous getUserMedia & AudioContext inside user gesture)
-  let isStarted = false;
-  async function handleStart(e) {
-    if (isStarted) return;
-    isStarted = true;
-    if (e && e.type === "touchstart") {
-      e.preventDefault();
-    }
-    if (startOverlay) {
-      startOverlay.style.display = "none";
-    }
-    initSproutEngine();
-    if (window.Sprout) {
-      window.Sprout.bounce(1.0);
-      window.Sprout.setEmotion("happy", 1.0);
-    }
+  async function start() {
+    if (started) return;
+    started = true;
 
-    // A. Synchronously initialize AudioContext inside user gesture
-    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-    if (AudioContextClass) {
-      try {
-        audioCtx = new AudioContextClass();
-        if (audioCtx.state === "suspended") {
-          audioCtx.resume();
-        }
-      } catch (acErr) {
-        console.warn("AudioContext setup warning:", acErr);
-      }
-    }
-
-    // B. Synchronously call getUserMedia in the user gesture tick (NO await before this call)
-    let userMediaPromise = null;
-    if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
-      const constraints = {
-        video: {
-          facingMode: "user",
-          width: { ideal: 1280, max: 1280 },
-          height: { ideal: 720, max: 720 },
-        },
-        audio: {
-          echoCancellation: true,
-          noiseSuppression: true,
-          autoGainControl: true,
-        },
-      };
-
-      userMediaPromise = navigator.mediaDevices.getUserMedia(constraints).catch(async (primaryErr) => {
-        console.warn("High-res getUserMedia failed, trying fallback:", primaryErr);
-        try {
-          return await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
-        } catch (fbErr) {
-          console.warn("Video+audio fallback failed, trying video only:", fbErr);
-          try {
-            return await navigator.mediaDevices.getUserMedia({ video: true });
-          } catch (vidErr) {
-            console.error("All getUserMedia attempts failed:", vidErr);
-            throw vidErr;
-          }
-        }
-      });
-    }
-
-    // C. Connect WebSocket transport
-    connectWebSocket();
-
-    // D. Ingest camera & microphone tracks once user grants permission
-    if (userMediaPromise) {
-      try {
-        mediaStream = await userMediaPromise;
-        console.log("Media capture active:", mediaStream.getTracks().map(t => `${t.kind}:${t.label}`).join(", "));
-
-        hiddenVideo.setAttribute("playsinline", "");
-        hiddenVideo.setAttribute("webkit-playsinline", "");
-        hiddenVideo.muted = true;
-        hiddenVideo.srcObject = mediaStream;
-        await hiddenVideo.play().catch((e) => console.warn("Hidden video play error:", e));
-
-        if (mediaStream.getAudioTracks().length > 0) {
-          setupMicrophoneCapture(mediaStream);
-        }
-        if (mediaStream.getVideoTracks().length > 0) {
-          startCameraStream();
-        }
-      } catch (mediaErr) {
-        console.warn("Media capture permission error (proceeding without camera/mic):", mediaErr);
-      }
-    }
-  }
-
-  window.handleStart = handleStart;
-
-  if (startOverlay) {
-    startOverlay.addEventListener("click", handleStart);
-    startOverlay.addEventListener("touchstart", handleStart, { passive: false });
-    startOverlay.addEventListener("pointerdown", handleStart);
-  }
-
-  const tapBtn = document.querySelector("#start-overlay .tap-btn");
-  if (tapBtn) {
-    tapBtn.addEventListener("click", handleStart);
-    tapBtn.addEventListener("touchstart", handleStart, { passive: false });
-    tapBtn.addEventListener("pointerdown", handleStart);
-  }
-
-  // 3. AudioWorklet / ScriptProcessor microphone capture (16 kHz mono Int16 PCM)
-  function setupMicrophoneCapture(stream) {
-    if (!audioCtx) return;
     try {
-      const source = audioCtx.createMediaStreamSource(stream);
-      // Use bufferSize 2048 or 4096 to resample to 16kHz
-      const bufferSize = 2048;
-      audioProcessor = audioCtx.createScriptProcessor(bufferSize, 1, 1);
+      if (!window.Sprout || !window.SproutEngine) throw new Error("Face animation scripts did not load");
+      window.Sprout.resumeAnimation();
+      setEmotion("happy", 1);
+      window.Sprout.bounce(1);
+      if (!navigator.mediaDevices?.getUserMedia) throw new Error("Camera and microphone require HTTPS and browser support");
 
-      audioProcessor.onaudioprocess = (e) => {
-        if (!ws || ws.readyState !== WebSocket.OPEN || isMutedForPlayback) {
-          return;
-        }
-        const inputData = e.inputBuffer.getChannelData(0);
-        const inputSampleRate = audioCtx.sampleRate;
-        const targetSampleRate = 16000;
-
-        // Downsample to 16kHz if needed
-        let resampled;
-        if (inputSampleRate === targetSampleRate) {
-          resampled = inputData;
-        } else {
-          const ratio = inputSampleRate / targetSampleRate;
-          const newLength = Math.round(inputData.length / ratio);
-          resampled = new Float32Array(newLength);
-          for (let i = 0; i < newLength; i++) {
-            resampled[i] = inputData[Math.round(i * ratio)] || 0.0;
-          }
-        }
-
-        // Convert Float32 to Int16 PCM with 0x02 prefix
-        const pcmBuffer = new ArrayBuffer(1 + resampled.length * 2);
-        const view = new DataView(pcmBuffer);
-        view.setUint8(0, 0x02); // 0x02 = Audio packet prefix
-
-        for (let i = 0; i < resampled.length; i++) {
-          const s = Math.max(-1, Math.min(1, resampled[i]));
-          view.setInt16(1 + i * 2, s < 0 ? s * 0x8000 : s * 0x7fff, true); // Little-endian
-        }
-
-        ws.send(pcmBuffer);
-      };
-
-      source.connect(audioProcessor);
-      audioProcessor.connect(audioCtx.destination);
-    } catch (err) {
-      console.error("Failed to setup microphone capture:", err);
-    }
-  }
-
-  // 4. Camera capture loop (5 FPS, uncropped native resolution)
-  function startCameraStream() {
-    const canvas = document.createElement("canvas");
-    const ctx = canvas.getContext("2d");
-
-    cameraTimer = setInterval(() => {
-      if (!ws || ws.readyState !== WebSocket.OPEN) return;
-      if (hiddenVideo.videoWidth === 0 || hiddenVideo.videoHeight === 0) return;
-
-      canvas.width = hiddenVideo.videoWidth;
-      canvas.height = hiddenVideo.videoHeight;
-      ctx.drawImage(hiddenVideo, 0, 0, canvas.width, canvas.height);
-
-      canvas.toBlob(
-        (blob) => {
-          if (!blob) return;
-          blob.arrayBuffer().then((buf) => {
-            if (!ws || ws.readyState !== WebSocket.OPEN) return;
-            // Prepend 0x01 prefix for Camera frame
-            const payload = new Uint8Array(1 + buf.byteLength);
-            payload[0] = 0x01;
-            payload.set(new Uint8Array(buf), 1);
-            ws.send(payload.buffer);
-          });
-        },
-        "image/jpeg",
-        0.80
-      );
-    }, 200); // 5 FPS = 200ms
-  }
-
-  // 5. WebSocket connection & reconnect
-  function connectWebSocket() {
-    const protocol = location.protocol === "https:" ? "wss:" : "ws:";
-    const wsUrl = `${protocol}//${location.host}/ws/phone`;
-
-    ws = new WebSocket(wsUrl);
-    ws.binaryType = "arraybuffer";
-
-    ws.onopen = () => {
-      console.log("Connected to SPROUT laptop server.");
-      // Announce hello
-      ws.send(
-        JSON.stringify({
-          type: "hello",
-          ua: navigator.userAgent,
-          screen: `${window.innerWidth}x${window.innerHeight}`,
-        })
-      );
-      if (window.Sprout) {
-        window.Sprout.setEmotion("idle", 0.5);
-      }
-      // Start ping heartbeat
-      pingTimer = setInterval(() => {
-        if (ws && ws.readyState === WebSocket.OPEN) {
-          ws.send(JSON.stringify({ type: "ping", t: Date.now() }));
-        }
-      }, 5000);
-    };
-
-    ws.onmessage = (event) => {
-      if (typeof event.data === "string") {
-        try {
-          const msg = JSON.parse(event.data);
-          handleServerMessage(msg);
-        } catch (e) {
-          console.warn("Malformed JSON message from server:", e);
-        }
-      }
-    };
-
-    ws.onclose = () => {
-      console.warn("Disconnected from server. Reconnecting in 3s...");
-      clearInterval(pingTimer);
-      if (window.Sprout) {
-        window.Sprout.setEmotion("sleepy", 1.0);
-      }
-      setTimeout(connectWebSocket, 3000);
-    };
-
-    ws.onerror = (err) => {
-      console.error("WebSocket error:", err);
-    };
-  }
-
-  // 6. Handle inbound laptop server commands
-  function handleServerMessage(msg) {
-    if (!msg || !msg.type) return;
-
-    switch (msg.type) {
-      case "listening":
-        if (msg.active) {
-          listeningIndicator.style.display = "flex";
-          if (window.Sprout) window.Sprout.setEmotion("listening", 0.3);
-        } else {
-          listeningIndicator.style.display = "none";
-        }
-        break;
-
-      case "speak":
-        handleSpeakCommand(msg);
-        break;
-
-      case "emotion":
-        if (window.Sprout) {
-          window.Sprout.setEmotion(msg.emotion, msg.duration || 0.6);
-        }
-        break;
-
-      case "speech_start":
-        if (window.Sprout) {
-          window.Sprout.setSpeaking(true);
-        }
-        if (msg.text) {
-          showCaption(msg.text);
-        }
-        break;
-
-      case "speech_end":
-        if (window.Sprout) {
-          window.Sprout.setSpeaking(false);
-        }
-        scheduleCaptionHide();
-        break;
-
-      case "look":
-        if (window.Sprout && window.Sprout.lookAt) {
-          window.Sprout.lookAt(msg.x || 0, msg.y || 0);
-        }
-        break;
-
-      case "action":
-        if (window.Sprout && typeof window.Sprout[msg.action] === "function") {
-          window.Sprout[msg.action]();
-        }
-        break;
-
-      case "parameters":
-        if (window.Sprout && window.Sprout.setParameters) {
-          window.Sprout.setParameters(msg.parameters);
-        }
-        break;
-    }
-  }
-
-  // 7. Play Audio & Display Caption on speak command
-  function handleSpeakCommand(msg) {
-    const text = msg.text || "";
-    const audioUrl = msg.audio_url;
-    const speechId = msg.id || `spk_${Date.now()}`;
-
-    // Display exact spoken sentence
-    showCaption(text);
-
-    // Emotion update
-    if (msg.emotion && window.Sprout) {
-      window.Sprout.setEmotion(msg.emotion, 0.4);
-    }
-
-    if (window.Sprout) {
-      window.Sprout.setSpeaking(true);
-    }
-
-    if (!audioUrl) {
-      // Silent speech simulation fallback
-      const duration = (msg.duration || 2.0) * 1000;
-      setTimeout(() => {
-        if (window.Sprout) window.Sprout.setSpeaking(false);
-        scheduleCaptionHide();
-        if (ws && ws.readyState === WebSocket.OPEN) {
-          ws.send(JSON.stringify({ type: "audio_ended", id: speechId }));
-        }
-      }, duration);
-      return;
-    }
-
-    // Play WAV via AudioContext
-    isMutedForPlayback = true; // Mute mic during speaker output
-    if (ws && ws.readyState === WebSocket.OPEN) {
-      ws.send(JSON.stringify({ type: "audio_started", id: speechId }));
-    }
-
-    fetch(audioUrl)
-      .then((r) => r.arrayBuffer())
-      .then((buf) => audioCtx.decodeAudioData(buf))
-      .then((decoded) => {
-        const source = audioCtx.createBufferSource();
-        source.buffer = decoded;
-        source.connect(audioCtx.destination);
-
-        source.onended = () => {
-          if (window.Sprout) window.Sprout.setSpeaking(false);
-          isMutedForPlayback = false;
-          scheduleCaptionHide();
-          if (ws && ws.readyState === WebSocket.OPEN) {
-            ws.send(JSON.stringify({ type: "audio_ended", id: speechId }));
-          }
-        };
-
-        source.start(0);
-      })
-      .catch((err) => {
-        console.error("Audio playback error:", err);
-        isMutedForPlayback = false;
-        if (window.Sprout) window.Sprout.setSpeaking(false);
-        scheduleCaptionHide();
-        if (ws && ws.readyState === WebSocket.OPEN) {
-          ws.send(JSON.stringify({ type: "audio_ended", id: speechId }));
-        }
+      // Call getUserMedia directly inside the tap handler, before awaiting audio
+      // setup. Safari can discard the user gesture after the first await.
+      const videoOptions = { facingMode: { ideal: "user" }, width: { ideal: 1280 }, height: { ideal: 720 } };
+      let mediaPromise = navigator.mediaDevices.getUserMedia({
+        video: videoOptions,
+        audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
       });
+      mediaPromise = mediaPromise.catch((error) => {
+        console.warn("Camera and microphone request failed; retrying camera-only", error);
+        return navigator.mediaDevices.getUserMedia({ video: videoOptions, audio: false });
+      });
+
+      let audioResume = Promise.resolve();
+      if (AudioContextClass) {
+        audioContext = new AudioContextClass();
+        audioResume = audioContext.resume();
+      }
+      connect();
+      await audioResume;
+      stream = await mediaPromise;
+      if (overlay) overlay.style.display = "none";
+      video.srcObject = stream;
+      await video.play();
+      if (stream.getAudioTracks().length && audioContext) await startMicrophone();
+      if (stream.getVideoTracks().length) startCamera();
+      reportPermissions();
+      video.addEventListener("loadedmetadata", reportPermissions, { once: true });
+    } catch (error) {
+      started = false;
+      console.error("Phone media startup failed", error);
+      sendJson({ type: "permissions", camera: false, mic: false, audio: Boolean(audioContext), error: error.message });
+      if (caption) {
+        caption.textContent = `Camera or microphone unavailable: ${error.message}`;
+        caption.classList.add("visible");
+      }
+      if (overlay) overlay.style.display = "flex";
+    }
   }
 
-  function showCaption(text) {
-    if (captionFadeTimeout) clearTimeout(captionFadeTimeout);
-    speechCaption.textContent = text;
-    speechCaption.classList.add("visible");
+  window.handleStart = start;
+  overlay?.addEventListener("click", start);
+  overlay?.addEventListener("touchend", (event) => { event.preventDefault(); start(); }, { passive: false });
+  $("character-container")?.addEventListener("pointerup", (event) => {
+    event.preventDefault();
+    window.Sprout?.poke();
+  });
+
+  async function startMicrophone() {
+    if (!audioContext.audioWorklet || !window.AudioWorkletNode) {
+      throw new Error("This browser does not support the phone audio capture worklet");
+    }
+    await audioContext.audioWorklet.addModule("/phone/audio-worklet.js");
+    const source = audioContext.createMediaStreamSource(stream);
+    audioNode = new AudioWorkletNode(audioContext, "sprout-pcm-capture", {
+      processorOptions: { targetRate: 16000, chunkSamples: 1280 },
+    });
+    const muteOutput = audioContext.createGain();
+    muteOutput.gain.value = 0;
+    audioNode.port.onmessage = ({ data }) => {
+      if (speaking || socket?.readyState !== WebSocket.OPEN || !(data instanceof ArrayBuffer)) return;
+      const packet = new Uint8Array(data.byteLength + 1);
+      packet[0] = 0x02;
+      packet.set(new Uint8Array(data), 1);
+      socket.send(packet.buffer);
+    };
+    source.connect(audioNode);
+    audioNode.connect(muteOutput);
+    muteOutput.connect(audioContext.destination);
   }
 
-  function scheduleCaptionHide() {
-    if (captionFadeTimeout) clearTimeout(captionFadeTimeout);
-    captionFadeTimeout = setTimeout(() => {
-      speechCaption.classList.remove("visible");
-    }, 2000);
+  function startCamera() {
+    clearInterval(cameraTimer);
+    let sending = false;
+    const canvas = document.createElement("canvas");
+    const context = canvas.getContext("2d", { alpha: false });
+    cameraTimer = setInterval(() => {
+      if (sending || socket?.readyState !== WebSocket.OPEN || video.readyState < 2 || !video.videoWidth) return;
+      if (socket.bufferedAmount > 2_000_000) return;
+      sending = true;
+      canvas.width = video.videoWidth;
+      canvas.height = video.videoHeight;
+      context.drawImage(video, 0, 0, canvas.width, canvas.height);
+      canvas.toBlob(async (blob) => {
+        try {
+          if (!blob || socket?.readyState !== WebSocket.OPEN) return;
+          const jpeg = await blob.arrayBuffer();
+          const packet = new Uint8Array(jpeg.byteLength + 1);
+          packet[0] = 0x01;
+          packet.set(new Uint8Array(jpeg), 1);
+          socket.send(packet.buffer);
+        } catch (error) { console.warn("Camera frame send failed", error); }
+        finally { sending = false; }
+      }, "image/jpeg", 0.82);
+    }, 200);
   }
 
-  // Initialize character rig on startup
-  initSproutEngine();
+  async function handleSpeak(message) {
+    const id = message.id || `speech_${Date.now()}`;
+    if (caption) {
+      caption.textContent = message.text || "";
+      caption.classList.add("visible");
+    }
+    setEmotion(message.emotion || "speaking", message.intensity ?? 0.8);
+    window.Sprout?.setSpeaking(true, { intensity: message.intensity ?? 0.8 });
+    speaking = true;
+    sendJson({ type: "audio_started", id });
+    try {
+      if (message.audio_url && audioContext) {
+        const response = await fetch(message.audio_url);
+        if (!response.ok) throw new Error(`Speech audio request failed (${response.status})`);
+        const decoded = await audioContext.decodeAudioData(await response.arrayBuffer());
+        const source = audioContext.createBufferSource();
+        source.buffer = decoded;
+        window.Sprout?.attachAudioSource(source, audioContext);
+        source.connect(audioContext.destination);
+        await new Promise((resolve) => {
+          source.onended = resolve;
+          source.start();
+        });
+        window.Sprout?.detachAudioSource();
+      } else {
+        await new Promise((resolve) => setTimeout(resolve, Math.max(500, (message.duration || 2) * 1000)));
+      }
+    } catch (error) {
+      console.error("Phone speech playback failed", error);
+    } finally {
+      speaking = false;
+      window.Sprout?.setSpeaking(false);
+      sendJson({ type: "audio_ended", id });
+      clearTimeout(captionTimer);
+      captionTimer = setTimeout(() => caption?.classList.remove("visible"), 1800);
+    }
+  }
+
+  function handleServerMessage(message) {
+    if (!message || typeof message.type !== "string") return;
+    switch (message.type) {
+      case "pong":
+      case "config":
+        break;
+      case "listening":
+        if (listening) listening.style.display = message.active ? "flex" : "none";
+        if (message.active) setEmotion("listening", 0.8);
+        break;
+      case "speak":
+        handleSpeak(message);
+        break;
+      case "emotion":
+      case "speech_start":
+      case "speech_end":
+      case "look":
+      case "parameters":
+      case "action":
+        window.Sprout?.handleServerMessage(message);
+        if (message.type === "speech_start" && message.text && caption) {
+          caption.textContent = message.text;
+          caption.classList.add("visible");
+        }
+        if (message.type === "speech_end") {
+          clearTimeout(captionTimer);
+          captionTimer = setTimeout(() => caption?.classList.remove("visible"), 1800);
+        }
+        break;
+      default:
+        console.debug("Ignoring phone message", message.type);
+    }
+  }
+
+  window.addEventListener("beforeunload", () => {
+    clearInterval(cameraTimer);
+    clearInterval(pingTimer);
+    stream?.getTracks().forEach((track) => track.stop());
+    socket?.close();
+  });
 })();

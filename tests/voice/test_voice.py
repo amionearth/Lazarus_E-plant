@@ -24,9 +24,22 @@ def test_phone_audio_source_ingestion():
     assert len(received_frames) == 1
     assert len(received_frames[0]) == 1280
     assert received_frames[0].dtype == np.int16
+    metrics = source.get_metrics()
+    assert metrics["chunks"] == 1
+    assert metrics["samples"] == 1280
+    assert metrics["streaming"] is True
 
     source.stop()
     assert source.is_active is False
+
+
+def test_phone_audio_source_tracks_stream_without_optional_consumer():
+    source = PhoneAudioSource(sample_rate=16000)
+    source.start()
+    source.feed_pcm_bytes(np.full(1280, 1200, dtype=np.int16).tobytes())
+    assert source.get_metrics()["chunks"] == 1
+    assert source.get_metrics()["peak"] == 1200
+    source.stop()
 
 
 def test_dialog_manager_rule_fallback():
