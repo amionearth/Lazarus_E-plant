@@ -1,0 +1,613 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sprout Voice Lab - Audio Dataset Recording Studio</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+  <style>
+    body {
+      background: #090d16;
+      color: #e2e8f0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      margin: 0;
+      padding: 0;
+    }
+    .studio-header {
+      background: #0f172a;
+      border-bottom: 1px solid #1e293b;
+      padding: 14px 28px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .studio-brand h1 {
+      margin: 0;
+      font-size: 18px;
+      letter-spacing: 0.5px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .studio-brand h1 span {
+      color: #06b6d4;
+    }
+    .studio-tag {
+      font-size: 11px;
+      background: rgba(6, 182, 212, 0.15);
+      color: #06b6d4;
+      border: 1px solid rgba(6, 182, 212, 0.3);
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-weight: 700;
+    }
+    .studio-container {
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 24px 28px;
+    }
+    .instruction-card {
+      background: linear-gradient(135deg, rgba(15, 23, 42, 0.9), rgba(30, 41, 59, 0.7));
+      border: 1px solid #334155;
+      border-radius: 10px;
+      padding: 18px 24px;
+      margin-bottom: 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 16px;
+    }
+    .grid-studio {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 24px;
+    }
+    @media (max-width: 900px) {
+      .grid-studio { grid-template-columns: 1fr; }
+    }
+    .panel-box {
+      background: #0f172a;
+      border: 1px solid #1e293b;
+      border-radius: 12px;
+      padding: 22px;
+      display: flex;
+      flex-direction: column;
+    }
+    .panel-title-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid #1e293b;
+    }
+    .badge-count {
+      font-size: 13px;
+      font-weight: 700;
+      padding: 4px 12px;
+      border-radius: 20px;
+    }
+    .badge-pos {
+      background: rgba(6, 182, 212, 0.15);
+      color: #06b6d4;
+      border: 1px solid rgba(6, 182, 212, 0.3);
+    }
+    .badge-neg {
+      background: rgba(245, 158, 11, 0.15);
+      color: #f59e0b;
+      border: 1px solid rgba(245, 158, 11, 0.3);
+    }
+    .big-rec-btn {
+      width: 100%;
+      padding: 16px;
+      font-size: 16px;
+      font-weight: 700;
+      border-radius: 8px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      border: none;
+      transition: all 0.15s ease;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+    }
+    .big-rec-btn:hover {
+      filter: brightness(1.1);
+      transform: translateY(-1px);
+    }
+    .big-rec-btn:active {
+      transform: translateY(1px);
+    }
+    .btn-pos-rec {
+      background: #e11d48;
+      color: white;
+    }
+    .btn-pos-rec.recording {
+      background: #9f1239;
+      animation: pulse 1s infinite;
+    }
+    .btn-neg-rec {
+      background: #334155;
+      color: #f1f5f9;
+      border: 1px solid #475569;
+    }
+    .btn-neg-rec.recording {
+      background: #78350f;
+      animation: pulse 1s infinite;
+    }
+    @keyframes pulse {
+      0% { opacity: 1; }
+      50% { opacity: 1; }
+      100% { opacity: 1; }
+    }
+    .progress-bar-wrap {
+      width: 100%;
+      height: 8px;
+      background: #1e293b;
+      border-radius: 4px;
+      overflow: hidden;
+      margin: 14px 0;
+    }
+    .progress-bar-fill {
+      height: 100%;
+      width: 0%;
+      transition: width 0.05s linear;
+    }
+    .fill-pos { background: #e11d48; }
+    .fill-neg { background: #f59e0b; }
+    .tips-box {
+      background: #1e293b;
+      border-radius: 8px;
+      padding: 12px 14px;
+      font-size: 12px;
+      line-height: 1.5;
+      color: #94a3b8;
+      margin-bottom: 16px;
+    }
+    .tips-box strong { color: #f8fafc; }
+    .clip-list {
+      max-height: 380px;
+      overflow-y: auto;
+      border: 1px solid #1e293b;
+      border-radius: 8px;
+      background: #090d16;
+      padding: 8px;
+    }
+    .clip-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 10px;
+      background: #0f172a;
+      border: 1px solid #1e293b;
+      border-radius: 6px;
+      margin-bottom: 6px;
+      gap: 10px;
+    }
+    .clip-info {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+      flex: 1;
+    }
+    .clip-name {
+      font-size: 12px;
+      font-family: monospace;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      color: #cbd5e1;
+    }
+    .clip-meta {
+      font-size: 11px;
+      color: #64748b;
+    }
+    .clip-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .btn-icon {
+      background: #1e293b;
+      border: 1px solid #334155;
+      color: #cbd5e1;
+      border-radius: 4px;
+      padding: 5px 9px;
+      cursor: pointer;
+      font-size: 12px;
+    }
+    .btn-icon:hover {
+      background: #334155;
+      color: white;
+    }
+    .btn-icon.delete:hover {
+      background: #e11d48;
+      border-color: #e11d48;
+    }
+    .drop-zone {
+      border: 2px dashed #334155;
+      border-radius: 8px;
+      padding: 12px;
+      text-align: center;
+      font-size: 12px;
+      color: #64748b;
+      margin-top: 10px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .drop-zone:hover {
+      border-color: #06b6d4;
+      color: #06b6d4;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Studio Header -->
+  <header class="studio-header">
+    <div class="studio-brand">
+      <h1>🎙️ SPROUT<span>STUDIO</span> <span class="studio-tag">AUDIO DATASET RECORDER</span></h1>
+    </div>
+    <div style="display:flex; align-items:center; gap:16px;">
+      <div style="display:flex; align-items:center; gap:8px;">
+        <label style="font-size:12px; color:#94a3b8; font-weight:600;">MICROPHONE:</label>
+        <select id="selStudioMic" style="background:#1e293b; color:#f8fafc; border:1px solid #334155; padding:6px 12px; border-radius:6px; font-size:12px; max-width:320px;">
+          <option value="">Default System Microphone</option>
+        </select>
+      </div>
+      <a href="/" class="btn btn-cyan" style="text-decoration:none; display:inline-flex; align-items:center; gap:6px; padding:6px 14px; font-size:12.5px; font-weight:600;">
+        ⬅️ Return to Voice Workbench
+      </a>
+    </div>
+  </header>
+
+  <main class="studio-container">
+
+    <!-- Instructions Banner -->
+    <div class="instruction-card">
+      <div>
+        <div style="font-size:15px; font-weight:700; color:#f8fafc; margin-bottom:4px;">
+          🎯 Dataset Collection for Custom Wake-Word & Rejection Calibration
+        </div>
+        <div style="font-size:13px; color:#94a3b8; max-width:900px; line-height:1.5;">
+          Record as many <strong>Positive ("KIWI")</strong> and <strong>Negative (Noise & Other Speech)</strong> clips as you wish at your own pace.
+          When you are done recording, <strong>simply message the AI assistant in the chat</strong> and tell it you are ready — the agent will train the deep neural network and calibrate the rejection curves thoroughly!
+        </div>
+      </div>
+      <div style="display:flex; gap:12px;">
+        <button class="btn btn-emerald" id="btnStudioRefresh" style="padding:8px 16px; font-size:13px;">🔄 Refresh List</button>
+      </div>
+    </div>
+
+    <!-- Dual Recording Panels -->
+    <div class="grid-studio">
+
+      <!-- LEFT: Positive Clips ("KIWI") -->
+      <div class="panel-box">
+        <div class="panel-title-bar">
+          <div>
+            <h3 style="margin:0; font-size:16px; color:#f43f5e; display:flex; align-items:center; gap:8px;">
+              🔴 Positive Samples ("KIWI")
+            </h3>
+            <span style="font-size:12px; color:#64748b;">Target wake phrase recordings</span>
+          </div>
+          <span class="badge-count badge-pos" id="badgePosCount">0 Clips</span>
+        </div>
+
+        <div class="tips-box">
+          <strong>💡 Positive Recording Advice:</strong><br>
+          Say <strong>"KIWI"</strong> clearly once per clip. Vary your recordings:
+          • Normal speed vs quick vs slower<br>
+          • Whispering vs normal room voice vs louder voice<br>
+          • Near microphone (close-up) vs 1–2 meters away
+        </div>
+
+        <div style="display:flex; align-items:center; gap:10px; margin-bottom:12px;">
+          <label style="font-size:12px; color:#94a3b8; font-weight:600;">Clip Duration:</label>
+          <select id="selPosDuration" style="background:#1e293b; color:#fff; border:1px solid #334155; padding:4px 8px; border-radius:4px; font-size:12px;">
+            <option value="1.8" selected>1.8 seconds (Recommended)</option>
+            <option value="1.5">1.5 seconds</option>
+            <option value="2.0">2.0 seconds</option>
+          </select>
+          <span id="posStatusText" style="font-size:12px; color:#06b6d4; font-family:monospace; margin-left:auto;">Ready</span>
+        </div>
+
+        <button class="big-rec-btn btn-pos-rec" id="btnRecordPos">
+          <span style="font-size:20px;">🎙️</span> Record Positive ("KIWI")
+        </button>
+
+        <div class="progress-bar-wrap">
+          <div class="progress-bar-fill fill-pos" id="posProgressBar"></div>
+        </div>
+
+        <label class="drop-zone" id="dropPosZone">
+          📁 Click or Drag & Drop WAV files to add to Positive clips
+          <input type="file" id="filePosUpload" accept=".wav" multiple style="display:none;">
+        </label>
+
+        <div style="margin-top:16px;">
+          <div style="font-size:12px; font-weight:700; color:#94a3b8; margin-bottom:8px; display:flex; justify-content:space-between;">
+            <span>RECORDED POSITIVE CLIPS:</span>
+            <span id="posTotalSecs" style="font-family:monospace; color:#64748b;">0.0s total</span>
+          </div>
+          <div class="clip-list" id="listPositiveClips">
+            <div style="color:#64748b; text-align:center; padding:16px;">Loading clips...</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- RIGHT: Negative Clips (Noise & Distractors) -->
+      <div class="panel-box">
+        <div class="panel-title-bar">
+          <div>
+            <h3 style="margin:0; font-size:16px; color:#f59e0b; display:flex; align-items:center; gap:8px;">
+              ⚪ Negative Samples (Noise & Words)
+            </h3>
+            <span style="font-size:12px; color:#64748b;">Anti-false-trigger training data</span>
+          </div>
+          <span class="badge-count badge-neg" id="badgeNegCount">0 Clips</span>
+        </div>
+
+        <div class="tips-box">
+          <strong>💡 Negative Recording Checklist (Record plenty of these!):</strong><br>
+          • <strong>Quiet Room:</strong> Fan hum, AC noise, breathing, silence.<br>
+          • <strong>Loud Noise:</strong> Hands clapping, fingers snapping, desk tapping, mouse clicks, key typing.<br>
+          • <strong>Other Human Words:</strong> Say words like <em>"sprout", "robot", "computer", "testing", "alexa", "hello", "yes", "no"</em>.<br>
+          • <strong>Background:</strong> Distant speech, video/audio playing nearby.
+        </div>
+
+        <div style="display:flex; align-items:center; gap:10px; margin-bottom:12px;">
+          <label style="font-size:12px; color:#94a3b8; font-weight:600;">Clip Duration:</label>
+          <select id="selNegDuration" style="background:#1e293b; color:#fff; border:1px solid #334155; padding:4px 8px; border-radius:4px; font-size:12px;">
+            <option value="2.0" selected>2.0 seconds</option>
+            <option value="3.0">3.0 seconds (Great for background noise)</option>
+            <option value="5.0">5.0 seconds (Continuous chatter)</option>
+          </select>
+          <span id="negStatusText" style="font-size:12px; color:#f59e0b; font-family:monospace; margin-left:auto;">Ready</span>
+        </div>
+
+        <button class="big-rec-btn btn-neg-rec" id="btnRecordNeg">
+          <span style="font-size:20px;">⚪</span> Record Negative Sample
+        </button>
+
+        <div class="progress-bar-wrap">
+          <div class="progress-bar-fill fill-neg" id="negProgressBar"></div>
+        </div>
+
+        <label class="drop-zone" id="dropNegZone">
+          📁 Click or Drag & Drop WAV files to add to Negative clips
+          <input type="file" id="fileNegUpload" accept=".wav" multiple style="display:none;">
+        </label>
+
+        <div style="margin-top:16px;">
+          <div style="font-size:12px; font-weight:700; color:#94a3b8; margin-bottom:8px; display:flex; justify-content:space-between;">
+            <span>RECORDED NEGATIVE CLIPS:</span>
+            <span id="negTotalSecs" style="font-family:monospace; color:#64748b;">0.0s total</span>
+          </div>
+          <div class="clip-list" id="listNegativeClips">
+            <div style="color:#64748b; text-align:center; padding:16px;">Loading clips...</div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Hidden audio element for instant playback preview -->
+    <audio id="audioPreview" style="display:none;"></audio>
+
+  </main>
+
+  <script>
+    (function() {
+      let isRecording = false;
+      const audioPreview = document.getElementById('audioPreview');
+
+      // 1. Load Devices
+      async function loadDevices() {
+        try {
+          const res = await fetch('/api/devices');
+          const data = await res.json();
+          const sel = document.getElementById('selStudioMic');
+          sel.innerHTML = '<option value="">Default System Microphone</option>';
+          if (data.input_devices) {
+            data.input_devices.forEach(d => {
+              if (d.index >= 0) {
+                const opt = document.createElement('option');
+                opt.value = d.index;
+                const star = d.is_recommended ? ' ⭐ [Recommended]' : '';
+                opt.textContent = `${d.display_name || d.name}${star}`;
+                sel.appendChild(opt);
+              }
+            });
+          }
+          if (data.selected_device !== null && data.selected_device !== undefined) {
+            sel.value = data.selected_device;
+          }
+          sel.onchange = async () => {
+            await fetch('/api/devices/select', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ device_index: sel.value !== "" ? parseInt(sel.value) : null })
+            });
+          };
+        } catch (e) {
+          console.error('Failed to load devices:', e);
+        }
+      }
+
+      // 2. Load Clips List
+      async function loadClips() {
+        try {
+          const res = await fetch('/api/kiwi_trainer/status');
+          const data = await res.json();
+          
+          document.getElementById('badgePosCount').textContent = `${data.positive_count} Clips`;
+          document.getElementById('badgeNegCount').textContent = `${data.negative_count} Clips`;
+
+          renderClipList('listPositiveClips', data.positive_clips, 'positive', 'posTotalSecs');
+          renderClipList('listNegativeClips', data.negative_clips, 'negative', 'negTotalSecs');
+        } catch (e) {
+          console.error('Failed to load clips status:', e);
+        }
+      }
+
+      function renderClipList(elementId, clips, type, totalId) {
+        const container = document.getElementById(elementId);
+        if (!clips || clips.length === 0) {
+          container.innerHTML = `<div style="color:#64748b; text-align:center; padding:16px;">No ${type} clips recorded yet</div>`;
+          document.getElementById(totalId).textContent = '0.0s total';
+          return;
+        }
+
+        let totalSec = 0;
+        container.innerHTML = '';
+        clips.forEach((c, idx) => {
+          totalSec += (c.duration || 0);
+          const row = document.createElement('div');
+          row.className = 'clip-row';
+          row.innerHTML = `
+            <div class="clip-info">
+              <span class="clip-name">#${clips.length - idx}: ${c.filename}</span>
+              <span class="clip-meta">${c.duration ? c.duration.toFixed(2) + 's' : 'Audio clip'} · ${Math.round((c.size || 0)/1024)} KB</span>
+            </div>
+            <div class="clip-actions">
+              <button class="btn-icon btn-play" title="Play Audio">▶ Play</button>
+              <button class="btn-icon delete btn-del" title="Delete Clip">🗑️</button>
+            </div>
+          `;
+
+          const btnPlay = row.querySelector('.btn-play');
+          btnPlay.onclick = () => {
+            if (audioPreview.src.endsWith(c.url) && !audioPreview.paused) {
+              audioPreview.pause();
+              btnPlay.textContent = '▶ Play';
+            } else {
+              audioPreview.src = c.url;
+              audioPreview.play();
+              btnPlay.textContent = '⏸ Pause';
+              audioPreview.onended = () => { btnPlay.textContent = '▶ Play'; };
+            }
+          };
+
+          const btnDel = row.querySelector('.btn-del');
+          btnDel.onclick = async () => {
+            if (confirm(`Delete clip ${c.filename}?`)) {
+              await fetch(`/api/kiwi_trainer/clip?filename=${encodeURIComponent(c.filename)}&clip_type=${type}`, {
+                method: 'DELETE'
+              });
+              loadClips();
+            }
+          };
+
+          container.appendChild(row);
+        });
+
+        document.getElementById(totalId).textContent = `${totalSec.toFixed(1)}s total`;
+      }
+
+      // 3. Record Clip Routine
+      async function triggerRecording(clipType, durationSec, btnId, barId, statusId) {
+        if (isRecording) return;
+        isRecording = true;
+        const btn = document.getElementById(btnId);
+        const bar = document.getElementById(barId);
+        const status = document.getElementById(statusId);
+
+        btn.disabled = true;
+        btn.classList.add('recording');
+        status.textContent = `Recording ${durationSec}s... SPEAK NOW!`;
+
+        // Animate progress bar
+        bar.style.width = '0%';
+        const startTime = Date.now();
+        const interval = setInterval(() => {
+          const elapsed = (Date.now() - startTime) / 1000.0;
+          const pct = Math.min(100, (elapsed / durationSec) * 100);
+          bar.style.width = `${pct}%`;
+          if (elapsed >= durationSec) clearInterval(interval);
+        }, 50);
+
+        try {
+          const res = await fetch('/api/kiwi_trainer/record', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ clip_type: clipType, duration_s: durationSec })
+          });
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.detail || 'Recording failed');
+          status.textContent = `Saved: ${data.filename}`;
+          setTimeout(() => { status.textContent = 'Ready'; }, 2500);
+          loadClips();
+        } catch (err) {
+          alert(`Recording error: ${err.message}`);
+          status.textContent = 'Error recording';
+        } finally {
+          clearInterval(interval);
+          bar.style.width = '100%';
+          setTimeout(() => { bar.style.width = '0%'; }, 400);
+          btn.disabled = false;
+          btn.classList.remove('recording');
+          isRecording = false;
+        }
+      }
+
+      // 4. File Upload Routine
+      async function handleUpload(files, clipType) {
+        for (const file of files) {
+          if (!file.name.toLowerCase().endsWith('.wav')) continue;
+          const fd = new FormData();
+          fd.append('clip_type', clipType);
+          fd.append('file', file);
+          await fetch('/api/kiwi_trainer/upload_clip', { method: 'POST', body: fd });
+        }
+        loadClips();
+      }
+
+      // Event Listeners
+      document.getElementById('btnRecordPos').onclick = () => {
+        const dur = parseFloat(document.getElementById('selPosDuration').value) || 1.8;
+        triggerRecording('positive', dur, 'btnRecordPos', 'posProgressBar', 'posStatusText');
+      };
+
+      document.getElementById('btnRecordNeg').onclick = () => {
+        const dur = parseFloat(document.getElementById('selNegDuration').value) || 2.0;
+        triggerRecording('negative', dur, 'btnRecordNeg', 'negProgressBar', 'negStatusText');
+      };
+
+      document.getElementById('btnStudioRefresh').onclick = loadClips;
+
+      const filePosUpload = document.getElementById('filePosUpload');
+      filePosUpload.onchange = (e) => handleUpload(e.target.files, 'positive');
+
+      const fileNegUpload = document.getElementById('fileNegUpload');
+      fileNegUpload.onchange = (e) => handleUpload(e.target.files, 'negative');
+
+      // Drop zones
+      const setupDropZone = (zoneId, inputId, clipType) => {
+        const zone = document.getElementById(zoneId);
+        const input = document.getElementById(inputId);
+        zone.onclick = () => input.click();
+        zone.ondragover = (e) => { e.preventDefault(); zone.style.borderColor = '#06b6d4'; };
+        zone.ondragleave = () => { zone.style.borderColor = '#334155'; };
+        zone.ondrop = (e) => {
+          e.preventDefault();
+          zone.style.borderColor = '#334155';
+          if (e.dataTransfer.files) handleUpload(e.dataTransfer.files, clipType);
+        };
+      };
+
+      setupDropZone('dropPosZone', 'filePosUpload', 'positive');
+      setupDropZone('dropNegZone', 'fileNegUpload', 'negative');
+
+      // Initialize
+      loadDevices();
+      loadClips();
+    })();
+  </script>
+</body>
+</html>

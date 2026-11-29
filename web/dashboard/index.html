@@ -1,0 +1,380 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>SPROUT // Mission Command Dashboard</title>
+  <link rel="stylesheet" href="/css/dashboard.css">
+</head>
+<body>
+  <!-- Header Bar -->
+  <header>
+    <div class="brand">
+      <div class="logo-leaf"><span>✳</span></div>
+      <div>
+        <h1>SPROUT <span style="color:var(--green)">//</span> MISSION COMMAND</h1>
+        <small>AUTONOMOUS PLANT-PET ROVER · LOCAL MULTIMODAL INTELLIGENCE</small>
+      </div>
+    </div>
+
+    <div class="top-bar-center">
+      <button class="btn-estop" onclick="triggerEstop()">🚨 EMERGENCY STOP (SPACE)</button>
+      <button class="btn-arm" id="btn-arm-toggle" onclick="toggleArm()">ARM MOTORS</button>
+    </div>
+
+    <div class="top-bar-right">
+      <div class="pill">ROVER: <i class="dot" id="rover-dot"></i></div>
+      <div class="pill"><b id="top-state-pill">DISARMED</b></div>
+      <div class="pill"><b id="top-emotion-pill">happy</b></div>
+      <div class="pill"><b id="top-action-pill">ACT: S</b></div>
+    </div>
+  </header>
+
+  <!-- Navigation Tab Bar -->
+  <nav class="tab-bar">
+    <button class="tab-btn active" data-tab="mission">1. Mission</button>
+    <button class="tab-btn" data-tab="phone">2. Phone</button>
+    <button class="tab-btn" data-tab="vision">3. Vision</button>
+    <button class="tab-btn" data-tab="voice">4. Voice</button>
+    <button class="tab-btn" data-tab="rover">5. Rover & Sim</button>
+    <button class="tab-btn" data-tab="face">6. Face</button>
+    <button class="tab-btn" data-tab="brain">7. Brain</button>
+    <button class="tab-btn" data-tab="system">8. System</button>
+  </nav>
+
+  <!-- Main Content Areas -->
+  <main>
+    <!-- TAB 1: MISSION -->
+    <div class="tab-content active" id="tab-mission">
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-head">Primary Autonomous Life State</div>
+          <div class="card-body">
+            <div class="metric-box" style="margin-bottom:14px;background:#152219;border-color:#32543d;">
+              <div class="metric-label">Active State & Emotion</div>
+              <div class="metric-val" style="color:var(--green)"><span id="mission-state">DISARMED</span> · <span id="mission-emotion" style="font-weight:400;color:var(--amber)">happy</span></div>
+            </div>
+            <div class="metric-box" style="margin-bottom:14px;">
+              <div class="metric-label">Decision Reason</div>
+              <div style="margin-top:6px;font:13px var(--mono);color:var(--text)" id="mission-reason">Awaiting mission arm command</div>
+            </div>
+            <div class="grid-2" style="margin-bottom:14px;">
+              <div class="metric-box">
+                <div class="metric-label">Sun Dwell Remaining</div>
+                <div class="metric-val" id="mission-sun-dwell">5.0s</div>
+                <small style="color:var(--muted)" id="mission-sun-status">SEEKING</small>
+              </div>
+              <div class="metric-box">
+                <div class="metric-label">Loneliness Timer</div>
+                <div class="metric-val" id="mission-lonely">0.0s</div>
+                <small style="color:var(--muted)">Max: 30s</small>
+              </div>
+            </div>
+            <div class="grid-2">
+              <div class="metric-box">
+                <div class="metric-label">Obstacle Sonar</div>
+                <div class="metric-val" id="mission-dist">-- cm</div>
+              </div>
+              <div class="metric-box">
+                <div class="metric-label">Soil Moisture</div>
+                <div class="metric-val" id="mission-moist">-- %</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">Mission Overrides & Quick Actions</div>
+          <div class="card-body">
+            <div style="margin-bottom:14px;">
+              <label style="font:11px var(--mono);color:var(--muted);display:block;margin-bottom:6px;">ENVIRONMENT MODE (SUNLIGHT):</label>
+              <div style="display:flex;gap:8px;">
+                <button class="btn" onclick="setBehaviorMode('auto', 'AUTO')">Auto</button>
+                <button class="btn primary" onclick="setBehaviorMode('force_on', 'AUTO')">Force Day (Sun Seek)</button>
+                <button class="btn" onclick="setBehaviorMode('force_off', 'AUTO')">Force Night (Sleepy)</button>
+              </div>
+            </div>
+            <div style="margin-bottom:18px;">
+              <label style="font:11px var(--mono);color:var(--muted);display:block;margin-bottom:6px;">SOIL WATER MODE (THIRST):</label>
+              <div style="display:flex;gap:8px;">
+                <button class="btn" onclick="setBehaviorMode('auto', 'AUTO')">Auto (Sensor)</button>
+                <button class="btn danger" onclick="triggerBehaviorAction('force_beg')">Force Dry (Beg Water)</button>
+                <button class="btn primary" onclick="triggerBehaviorAction('force_recover')">Force Wet (Recover)</button>
+              </div>
+            </div>
+            <div style="border-top:1px solid var(--line);padding-top:14px;">
+              <label style="font:11px var(--mono);color:var(--muted);display:block;margin-bottom:8px;">QUICK BEHAVIOR TRIGGERS:</label>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <button class="btn" onclick="triggerBehaviorAction('reset_sun')">Reset Sun Dwell</button>
+                <button class="btn" onclick="triggerBehaviorAction('monologue')">Trigger Monologue</button>
+                <button class="btn danger" onclick="resetEstop()">Clear E-STOP</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 2: PHONE -->
+    <div class="tab-content" id="tab-phone">
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-head">Connect Phone Camera & Face</div>
+          <div class="card-body" style="text-align:center;">
+            <p style="color:var(--muted);margin-bottom:12px;">Scan with your iPhone / Android camera to open Sprout Face & Telemetry stream:</p>
+            <div style="background:#fff;padding:12px;display:inline-block;border-radius:10px;margin-bottom:14px;">
+              <img src="/api/qr" alt="Phone Connection QR Code" style="width:200px;height:200px;display:block;">
+            </div>
+            <div style="font:12px var(--mono);color:var(--green)">https://&lt;LAN_IP&gt;:8443/phone</div>
+            <p style="color:var(--muted);font-size:11px;margin-top:10px;">
+              <b>Setup note:</b> Accept the self-signed certificate warning in mobile Safari/Chrome, then tap the screen to unlock audio playback.
+            </p>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">Phone Ingress Telemetry</div>
+          <div class="card-body">
+            <div class="metric-box" style="margin-bottom:12px;">
+              <div class="metric-label">Connected Phones</div>
+              <div class="metric-val" id="phone-connected-count">0</div>
+            </div>
+            <div class="metric-box" style="margin-bottom:12px;">
+              <div class="metric-label">Camera Stream FPS</div>
+              <div class="metric-val" id="phone-fps-val">0.0 fps</div>
+            </div>
+            <div class="metric-box">
+              <div class="metric-label">Dropped Frames</div>
+              <div class="metric-val" id="phone-dropped-val">0</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 3: VISION -->
+    <div class="tab-content" id="tab-vision">
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-head">Live Uncropped Camera Feed (1280x720)</div>
+          <div class="card-body" style="padding:0;">
+            <div class="cam-preview-box">
+              <img id="cam-preview" src="/api/camera/frame" alt="Phone Camera Preview">
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">Perception & Scene Understanding</div>
+          <div class="card-body">
+            <p style="color:var(--muted);font-size:12px;margin-bottom:12px;">
+              Native Cactus Mirage (`cactus-compute 4.2.7`) detects people and houseplants locally without external models.
+            </p>
+            <div class="metric-box" style="margin-bottom:14px;">
+              <div class="metric-label">Mirage Detections</div>
+              <div style="margin-top:6px;font:11px var(--mono);" id="vision-detections">Awaiting camera frames...</div>
+            </div>
+            <div class="metric-box">
+              <div class="metric-label">OpenCV Light Intelligence</div>
+              <div style="margin-top:6px;font:11px var(--mono);" id="vision-light-summary">Scanning brightness centroid...</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 4: VOICE -->
+    <div class="tab-content" id="tab-voice">
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-head">Local Wake-Word & VAD Status</div>
+          <div class="card-body">
+            <div class="metric-box" style="margin-bottom:12px;">
+              <div class="metric-label">Wake-Word Model</div>
+              <div class="metric-val" style="font-size:16px;">openWakeWord: models/kiwi.onnx</div>
+            </div>
+            <div class="metric-box" style="margin-bottom:12px;">
+              <div class="metric-label">Voice Activity Detection</div>
+              <div class="metric-val" style="font-size:16px;">Silero VAD (16 kHz mono)</div>
+            </div>
+            <div class="metric-box">
+              <div class="metric-label">Speech Synthesis (TTS)</div>
+              <div class="metric-val" style="font-size:16px;">Piper Neural TTS (en_US-lessac-medium)</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">Manual Speech Synthesizer</div>
+          <div class="card-body">
+            <div style="margin-bottom:12px;">
+              <label style="font:10px var(--mono);color:var(--muted);display:block;margin-bottom:4px;">TEXT TO SPEAK:</label>
+              <textarea id="speech-input" rows="3" style="width:100%;background:#090d0b;border:1px solid var(--line);border-radius:6px;color:var(--text);padding:8px;font:13px var(--sans);" placeholder="Enter text for Sprout to speak..."></textarea>
+            </div>
+            <div style="display:flex;gap:10px;align-items:center;margin-bottom:14px;">
+              <label style="font:10px var(--mono);color:var(--muted);">EMOTION:</label>
+              <select id="speech-emotion" style="background:#090d0b;border:1px solid var(--line);border-radius:6px;color:var(--text);padding:6px;font:11px var(--mono);">
+                <option value="happy">happy</option>
+                <option value="excited">excited</option>
+                <option value="playful">playful</option>
+                <option value="begging">begging</option>
+                <option value="scared">scared</option>
+                <option value="sleepy">sleepy</option>
+                <option value="lonely">lonely</option>
+              </select>
+              <button class="btn primary" onclick="sendSpeech()">SPEAK VIA SPROUT</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 5: ROVER & SIMULATION -->
+    <div class="tab-content" id="tab-rover">
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-head">Manual Skid-Steer Controls & Speed</div>
+          <div class="card-body">
+            <div class="dpad-container">
+              <div></div>
+              <button class="dpad-btn" id="dpad-up">▲<br><small style="font-size:9px">W</small></button>
+              <div></div>
+              <button class="dpad-btn" id="dpad-left">◀<br><small style="font-size:9px">A</small></button>
+              <button class="dpad-btn" id="dpad-stop" style="color:var(--red);border-color:#632c2c;">■<br><small style="font-size:9px">S</small></button>
+              <button class="dpad-btn" id="dpad-right">▶<br><small style="font-size:9px">D</small></button>
+              <div></div>
+              <button class="dpad-btn" id="dpad-down">▼<br><small style="font-size:9px">S</small></button>
+              <div></div>
+            </div>
+
+            <div class="slider-group" style="margin-top:14px;">
+              <label>Motor PWM Speed: <b id="val-rover-speed">200</b> / 255</label>
+              <input type="range" min="80" max="255" value="200" oninput="updateSpeed(this.value)">
+            </div>
+
+            <div class="grid-2" style="margin-top:14px;">
+              <div class="metric-box">
+                <div class="metric-label">HC-SR04 Sonar</div>
+                <div class="metric-val" id="rover-dist-val">-- cm</div>
+              </div>
+              <div class="metric-box">
+                <div class="metric-label">Dual LDR Direction</div>
+                <div class="metric-val" id="rover-light-err">0.00</div>
+                <small style="color:var(--muted)">Lvl: <span id="rover-light-lvl">0.0</span></small>
+              </div>
+            </div>
+
+            <!-- Soil Moisture Calibration Wizard -->
+            <div style="border-top:1px solid var(--line);margin-top:16px;padding-top:14px;">
+              <label style="font:11px var(--mono);color:var(--green);display:block;margin-bottom:8px;">SOIL MOISTURE CALIBRATION WIZARD</label>
+              <div class="grid-2" style="margin-bottom:10px;">
+                <div class="metric-box">
+                  <div class="metric-label">Raw ADC</div>
+                  <div class="metric-val" id="rover-moist-raw">--</div>
+                </div>
+                <div class="metric-box">
+                  <div class="metric-label">Percentage</div>
+                  <div class="metric-val" id="rover-moist-pct">-- %</div>
+                </div>
+              </div>
+              <div style="display:flex;gap:8px;">
+                <button class="btn" onclick="calibrateMoisture('dry')">Set Current as Dry (Air)</button>
+                <button class="btn" onclick="calibrateMoisture('wet')">Set Current as Wet (Water)</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">2D Simulation Arena (Drag Sun Lamp)</div>
+          <div class="card-body">
+            <div class="sim-canvas-box">
+              <canvas id="sim-canvas" width="300" height="300"></canvas>
+            </div>
+            <p style="color:var(--muted);font-size:11px;margin-top:8px;">
+              Drag yellow <b>SUN</b> lamp to test autonomous sunlight seeking and dwell. Green box is Sprout rover with forward sonar beam.
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 6: FACE -->
+    <div class="tab-content" id="tab-face">
+      <div class="card">
+        <div class="card-head">25 Canonical Emotions Quick Trigger</div>
+        <div class="card-body">
+          <div class="emotion-grid" id="emotions-grid">
+            <!-- Dynamically populated via dashboard.js -->
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 7: BRAIN -->
+    <div class="tab-content" id="tab-brain">
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-head">Autonomous Life Drives</div>
+          <div class="card-body">
+            <div class="metric-box" style="margin-bottom:10px;">
+              <div class="metric-label">Photosynthesis Need</div>
+              <div class="metric-val">Dwell Target: 5.0s</div>
+            </div>
+            <div class="metric-box" style="margin-bottom:10px;">
+              <div class="metric-label">Hydration Need</div>
+              <div class="metric-val">Thirst Threshold: &lt;30%</div>
+            </div>
+            <div class="metric-box">
+              <div class="metric-label">Social Isolation Drive</div>
+              <div class="metric-val">Loneliness Limit: 30.0s</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">Local LLM & VLM Models</div>
+          <div class="card-body">
+            <div class="metric-box" style="margin-bottom:12px;">
+              <div class="metric-label">SmolVLM (Vision Observation)</div>
+              <div style="font:11px var(--mono);margin-top:4px;">hf.co/ggml-org/SmolVLM-256M-Instruct-GGUF:Q8_0</div>
+            </div>
+            <div class="metric-box">
+              <div class="metric-label">LiquidAI LFM 2.5 (Personality Dialogue)</div>
+              <div style="font:11px var(--mono);margin-top:4px;">LiquidAI/lfm2.5-1.2b-instruct:latest</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 8: SYSTEM -->
+    <div class="tab-content" id="tab-system">
+      <div class="grid-3" style="margin-bottom:16px;">
+        <div class="metric-box">
+          <div class="metric-label">System CPU</div>
+          <div class="metric-val" id="sys-cpu">--%</div>
+        </div>
+        <div class="metric-box">
+          <div class="metric-label">Process RAM</div>
+          <div class="metric-val" id="sys-ram">-- MB</div>
+        </div>
+        <div class="metric-box">
+          <div class="metric-label">Server Uptime</div>
+          <div class="metric-val" id="sys-uptime">-- s</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">Live Ring-Buffer Log Stream</div>
+        <div class="card-body">
+          <div class="log-stream" id="log-stream">Loading logs...</div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script src="/js/dashboard.js"></script>
+</body>
+</html>

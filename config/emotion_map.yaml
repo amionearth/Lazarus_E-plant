@@ -1,0 +1,104 @@
+# SPROUT Emotion Mapping Adapter Configuration
+# Maps LFM compact emotions (25 valid face keys) to Face preset + Voice delivery parameters
+
+emotions:
+  idle:
+    face_emotion: idle
+    voice: { speed: 0.85, pitch: 0.0, volume: 1.0, style: neutral }
+    action: { bounce: false, wobble: false }
+  listening:
+    face_emotion: listening
+    voice: { speed: 0.85, pitch: 1.0, volume: 1.0, style: attentive }
+    action: { bounce: false, wobble: false }
+  speaking:
+    face_emotion: speaking
+    voice: { speed: 0.85, pitch: 0.0, volume: 1.0, style: clear }
+    action: { bounce: false, wobble: false }
+  happy:
+    face_emotion: happy
+    voice: { speed: 0.90, pitch: 3.0, volume: 1.1, style: cheerful }
+    action: { bounce: true, wobble: false }
+  excited:
+    face_emotion: excited
+    voice: { speed: 1.05, pitch: 6.0, volume: 1.2, style: enthusiastic }
+    action: { bounce: true, wobble: true }
+  laughing:
+    face_emotion: laughing
+    voice: { speed: 1.00, pitch: 4.5, volume: 1.2, style: chuckling }
+    action: { bounce: true, wobble: true }
+  sad:
+    face_emotion: sad
+    voice: { speed: 0.70, pitch: -3.0, volume: 0.8, style: somber }
+    action: { bounce: false, wobble: false }
+  crying:
+    face_emotion: crying
+    voice: { speed: 0.65, pitch: -4.0, volume: 0.9, style: tearful }
+    action: { bounce: false, wobble: true }
+  angry:
+    face_emotion: angry
+    voice: { speed: 0.95, pitch: -2.0, volume: 1.2, style: sharp }
+    action: { bounce: false, wobble: true }
+  scared:
+    face_emotion: scared
+    voice: { speed: 1.10, pitch: 5.0, volume: 0.9, style: frantic }
+    action: { bounce: false, wobble: true }
+  surprised:
+    face_emotion: surprised
+    voice: { speed: 1.00, pitch: 4.0, volume: 1.1, style: gasping }
+    action: { bounce: true, wobble: false }
+  confused:
+    face_emotion: confused
+    voice: { speed: 0.75, pitch: 1.5, volume: 0.9, style: questioning }
+    action: { bounce: false, wobble: true }
+  sleepy:
+    face_emotion: sleepy
+    voice: { speed: 0.60, pitch: -2.5, volume: 0.7, style: drowsy }
+    action: { bounce: false, wobble: false }
+  smug:
+    face_emotion: smug
+    voice: { speed: 0.80, pitch: 1.0, volume: 1.0, style: sarcastic }
+    action: { bounce: false, wobble: false }
+  disgusted:
+    face_emotion: disgusted
+    voice: { speed: 0.75, pitch: -1.0, volume: 0.9, style: repulsed }
+    action: { bounce: false, wobble: false }
+  playful:
+    face_emotion: playful
+    voice: { speed: 0.95, pitch: 3.5, volume: 1.1, style: teasing }
+    action: { bounce: true, wobble: false }
+  thinking:
+    face_emotion: thinking
+    voice: { speed: 0.75, pitch: 0.5, volume: 0.9, style: pondering }
+    action: { bounce: false, wobble: false }
+  begging:
+    face_emotion: begging
+    voice: { speed: 0.75, pitch: 3.0, volume: 1.1, style: pleading }
+    action: { bounce: true, wobble: true }
+  judging:
+    face_emotion: judging
+    voice: { speed: 0.80, pitch: 0.5, volume: 1.0, style: condescending }
+    action: { bounce: false, wobble: false }
+  lonely:
+    face_emotion: lonely
+    voice: { speed: 0.70, pitch: -2.0, volume: 0.8, style: mournful }
+    action: { bounce: false, wobble: false }
+  dying:
+    face_emotion: dying
+    voice: { speed: 0.55, pitch: -5.0, volume: 0.7, style: faint }
+    action: { bounce: false, wobble: true }
+  recovered:
+    face_emotion: recovered
+    voice: { speed: 0.90, pitch: 4.0, volume: 1.1, style: refreshed }
+    action: { bounce: true, wobble: false }
+  greeting:
+    face_emotion: greeting
+    voice: { speed: 0.90, pitch: 2.5, volume: 1.1, style: welcoming }
+    action: { bounce: true, wobble: false }
+  sleeping:
+    face_emotion: sleeping
+    voice: { speed: 0.50, pitch: -4.0, volume: 0.5, style: whispering }
+    action: { bounce: false, wobble: false }
+  love:
+    face_emotion: love
+    voice: { speed: 0.85, pitch: 3.0, volume: 1.0, style: affectionate }
+    action: { bounce: true, wobble: false }

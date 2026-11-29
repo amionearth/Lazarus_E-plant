@@ -1,0 +1,12 @@
+# SPROUT Local Configuration Example
+# Copy this file to config/local.yaml for local overrides. config/local.yaml is ignored by Git.
+
+server:
+  port: 8443
+  allow_remote_dashboard: true
+
+rover:
+  ip: "192.168.1.150"              # Your rover's local Wi-Fi STA IP address
+
+voice:
+  audio_source: "iphone"           # Set to "laptop" if testing without iPhone

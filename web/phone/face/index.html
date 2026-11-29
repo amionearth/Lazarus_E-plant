@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="SPROUT" />
+  <meta name="theme-color" content="#FBF6E8" />
+  <title>SPROUT — Character Face Engine</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- Full-Screen Character Stage (Default View: ONLY Sprout Visible) -->
+  <main id="sprout-stage">
+    <div id="character-container">
+      <svg id="sprout-svg" viewBox="118 48 364 404" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Sprout animated character">
+  <defs>
+    <!-- Soft shadow & glow filters -->
+    <filter id="soft-blur" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="2.5" />
+    </filter>
+    <filter id="heart-glow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="1.5" result="blur" />
+      <feMerge>
+        <feMergeNode in="blur" />
+        <feMergeNode in="SourceGraphic" />
+      </feMerge>
+    </filter>
+
+    <!-- Clip path matching Sprout's organic blob silhouette -->
+    <clipPath id="body-clip">
+      <path id="body-clip-path" d="M 300 138
+               C 366 138, 412 194, 421 256
+               C 425 278, 444 295, 444 332
+               C 444 378, 405 397, 376 385
+               C 361 379, 344 401, 315 401
+               C 289 401, 276 384, 255 384
+               C 233 384, 219 400, 193 398
+               C 162 396, 152 368, 152 336
+               C 152 296, 173 279, 178 256
+               C 188 194, 234 138, 300 138 Z" />
+    </clipPath>
+
+    <!-- Eye clips for directional pupil/iris tracking -->
+    <clipPath id="left-eye-clip">
+      <ellipse cx="250" cy="262" rx="18" ry="22" />
+    </clipPath>
+    <clipPath id="right-eye-clip">
+      <ellipse cx="350" cy="262" rx="18" ry="22" />
+    </clipPath>
+  </defs>
+
+  <!-- Ground Contact Shadow -->
+  <ellipse id="ground-shadow" cx="300" cy="396" rx="146" ry="20" fill="#EADCC3" />
+
+  <!-- Main Character Rig
+       NOTE: the rig carries NO static transform. The engine writes a fully
+       self-contained transform onto #character-inner every frame (rotate,
+       scale and skew are pivoted around 300,392 and un-pivoted again), so any
+       extra static translate here would double-count and throw the character
+       out of frame. -->
+  <g id="character-rig">
+    <g id="character-inner">
+
+      <!-- ==================== BODY GROUP ==================== -->
+      <g id="body-group">
+        <!-- Base Mint Jelly Fill -->
+        <path id="body-base"
+              d="M 300 138
+                 C 366 138, 412 194, 421 256
+                 C 425 278, 444 295, 444 332
+                 C 444 378, 405 397, 376 385
+                 C 361 379, 344 401, 315 401
+                 C 289 401, 276 384, 255 384
+                 C 233 384, 219 400, 193 398
+                 C 162 396, 152 368, 152 336
+                 C 152 296, 173 279, 178 256
+                 C 188 194, 234 138, 300 138 Z"
+              fill="#A8F0D1" />
+
+        <!-- Clipped Internal Shading, Rim Light & Emotion Tint -->
+        <g clip-path="url(#body-clip)">
+          <!-- Subtle Emotion Color Tint Overlay (opacity 0 by default) -->
+          <rect id="body-emotion-tint" x="120" y="110" width="360" height="320" fill="#FF8A80" opacity="0" />
+
+          <!-- Petting Flush Overlay (fades in while Sprout is being tapped) -->
+          <rect id="body-blush-tint" x="120" y="110" width="360" height="320" fill="#FF7E9B" opacity="0" />
+
+          <!-- Right-Side & Bottom Translucent Crescent Shadow -->
+          <path id="body-shadow-crescent"
+                d="M 342 138
+                   C 402 156, 434 214, 446 286
+                   C 454 345, 435 405, 375 408
+                   C 295 412, 190 408, 155 382
+                   C 152 368, 175 378, 224 378
+                   C 292 378, 362 362, 382 308
+                   C 401 256, 384 184, 342 138 Z"
+                fill="#8ADBB9" />
+
+          <!-- Soft Left-Edge Translucent Rim Highlight -->
+          <path id="body-rim-highlight"
+                d="M 294 142
+                   C 232 145, 190 198, 181 258
+                   C 176 282, 156 298, 156 336
+                   C 156 365, 166 388, 192 393
+                   C 172 385, 165 362, 166 335
+                   C 167 301, 186 284, 191 259
+                   C 200 202, 240 151, 294 142 Z"
+                fill="#D4FAEA" opacity="0.88" />
+        </g>
+
+        <!-- Glossy Specular Jelly Highlights (Top Left & Lower Left) -->
+        <g id="body-gloss">
+          <!-- Main Upper-Left Pill Highlight -->
+          <path d="M 220 183 C 234 168, 255 161, 263 168 C 270 174, 258 190, 243 200 C 228 210, 214 209, 210 202 C 207 196, 212 190, 220 183 Z"
+                fill="#E6FFF4" opacity="0.92" />
+          <!-- Small Upper Dot Highlight -->
+          <ellipse cx="277" cy="166" rx="6.5" ry="5" transform="rotate(-18 277 166)" fill="#E6FFF4" opacity="0.92" />
+          <!-- Secondary Mid-Left Dot Highlight -->
+          <ellipse cx="204" cy="219" rx="7.5" ry="5.5" transform="rotate(-38 204 219)" fill="#E6FFF4" opacity="0.88" />
+          <!-- Lower-Left Cheek-Side Highlight -->
+          <ellipse cx="177" cy="312" rx="9" ry="5.5" transform="rotate(-52 177 312)" fill="#E6FFF4" opacity="0.85" />
+        </g>
+
+        <!-- Crisp Mint-Teal Outline -->
+        <path id="body-outline"
+              d="M 300 138
+                 C 366 138, 412 194, 421 256
+                 C 425 278, 444 295, 444 332
+                 C 444 378, 405 397, 376 385
+                 C 361 379, 344 401, 315 401
+                 C 289 401, 276 384, 255 384
+                 C 233 384, 219 400, 193 398
+                 C 162 396, 152 368, 152 336
+                 C 152 296, 173 279, 178 256
+                 C 188 194, 234 138, 300 138 Z"
+              fill="none"
+              stroke="#67BE9B"
+              stroke-width="3.6"
+              stroke-linecap="round"
+              stroke-linejoin="round" />
+      </g>
+
+      <!-- ==================== CROWN: SOIL PATCH & LEAVES ==================== -->
+      <g id="crown-group">
+        <!-- Brown Soil Mound at Top of Head -->
+        <g id="soil-patch">
+          <path d="M 269 144
+                   C 267 139, 274 135, 281 135
+                   C 285 130, 294 129, 301 130
+                   C 308 128, 317 130, 321 135
+                   C 329 135, 336 139, 334 144
+                   C 332 148, 324 148, 319 150
+                   C 312 153, 306 151, 301 151
+                   C 295 151, 289 153, 282 150
+                   C 277 148, 271 148, 269 144 Z"
+                fill="#966A4A"
+                stroke="#6E492E"
+                stroke-width="2.6"
+                stroke-linejoin="round" />
+          <!-- Soil Pebble & Texture Details -->
+          <path d="M 281 142 Q 287 139 292 142" fill="none" stroke="#6E492E" stroke-width="2" stroke-linecap="round" />
+          <path d="M 309 141 Q 315 138 320 142" fill="none" stroke="#6E492E" stroke-width="2" stroke-linecap="round" />
+          <circle cx="299" cy="145" r="1.6" fill="#6E492E" />
+          <circle cx="277" cy="144" r="1.3" fill="#6E492E" />
+          <circle cx="324" cy="144" r="1.3" fill="#6E492E" />
+        </g>
+
+        <!-- Sprout Stem & Independent Left/Right Leaves -->
+        <g id="sprout-plant" transform="translate(301, 139)">
+          <!-- Central Curved Stem -->
+          <path id="sprout-stem"
+                d="M 0 0 C 3 -14, 4 -28, 1 -40"
+                fill="none"
+                stroke="#538F32"
+                stroke-width="6.5"
+                stroke-linecap="round" />
+          <path d="M 0 0 C 3 -14, 4 -28, 1 -40"
+                fill="none"
+                stroke="#8AD453"
+                stroke-width="3.2"
+                stroke-linecap="round" />
+
+          <!-- Left Leaf (Pivot at stem junction 1, -39) -->
+          <g id="leaf-left" transform="translate(1, -39)">
+            <path d="M 0 0
+                     C -12 -18, -32 -24, -44 -20
+                     C -42 -6, -28 6, -12 5
+                     C -6 4, -2 2, 0 0 Z"
+                  fill="#91DB58"
+                  stroke="#538F32"
+                  stroke-width="2.8"
+                  stroke-linejoin="round" />
+            <!-- Leaf Midrib Vein -->
+            <path d="M -2 -1 C -15 -9, -28 -14, -39 -17"
+                  fill="none"
+                  stroke="#5E9E39"
+                  stroke-width="2"
+                  stroke-linecap="round" />
+          </g>
+
+          <!-- Right Leaf (Pivot at stem junction 1, -39) -->
+          <g id="leaf-right" transform="translate(1, -39)">
+            <path d="M 0 0
+                     C 11 -20, 32 -29, 48 -26
+                     C 47 -9, 32 4, 14 4
+                     C 7 4, 3 2, 0 0 Z"
+                  fill="#91DB58"
+                  stroke="#538F32"
+                  stroke-width="2.8"
+                  stroke-linejoin="round" />
+            <!-- Leaf Midrib Vein -->
+            <path d="M 2 -1 C 16 -11, 30 -17, 43 -22"
+                  fill="none"
+                  stroke="#5E9E39"
+                  stroke-width="2"
+                  stroke-linecap="round" />
+          </g>
+        </g>
+      </g>
+
+      <!-- ==================== FACE RIG (Tracks Gaze & Tilt) ==================== -->
+      <g id="face-group">
+
+        <!-- Left & Right Blush Cheeks -->
+        <g id="cheeks-group">
+          <ellipse id="cheek-left" cx="235" cy="297" rx="16.5" ry="8.5" fill="#F9A396" opacity="0.92" />
+          <ellipse id="cheek-right" cx="365" cy="297" rx="16.5" ry="8.5" fill="#F9A396" opacity="0.92" />
+        </g>
+
+        <!-- ==================== LEFT EYE ==================== -->
+        <g id="eye-left-group" transform="translate(250, 262)">
+          <!-- Standard / Wide / Narrow Open Eye -->
+          <g id="eye-left-open">
+            <!-- Main Dark Sage-Green Eye -->
+            <ellipse id="eye-left-base" cx="0" cy="0" rx="16.5" ry="20" fill="#46735B" />
+            <!-- Moving Pupil / Highlights Group -->
+            <g id="eye-left-highlights">
+              <!-- Primary Large White Highlight -->
+              <circle id="eye-left-hl-main" cx="-5.5" cy="-7.5" r="5.5" fill="#FFFFFF" />
+              <!-- Secondary Tiny Sparkle (visible in excited/begging/recovered) -->
+              <circle id="eye-left-hl-sub" cx="5.5" cy="6.5" r="2.6" fill="#FFFFFF" opacity="0" />
+            </g>
+            <!-- Soft Lower-Rim Cheek Indent (gives cute kawaii round eye curve from reference) -->
+            <ellipse id="eye-left-cheek-cut" cx="0" cy="21" rx="14" ry="6.5" fill="#A8F0D1" />
+            <!-- Top Eyelid Mask for Sleepy / Judging / Smug / Angry -->
+            <rect id="eyelid-left-top" x="-22" y="-26" width="44" height="0" rx="4" fill="#A8F0D1" />
+            <!-- Bottom Eyelid Mask for Disgusted / Laughing / Squint -->
+            <rect id="eyelid-left-bottom" x="-22" y="24" width="44" height="0" rx="4" fill="#A8F0D1" />
+          </g>
+
+          <!-- Closed / Crescent / Wink Eye (hidden by default) -->
+          <g id="eye-left-closed" opacity="0">
+            <!-- Happy Crescent Arch (^ ^) -->
+            <path id="eye-left-arc-happy" d="M -14 3 Q 0 -13 14 3" fill="none" stroke="#46735B" stroke-width="4.4" stroke-linecap="round" />
+            <!-- Sleeping / Sad Downward U Arch (U U) -->
+            <path id="eye-left-arc-sleep" d="M -14 -2 Q 0 11 14 -2" fill="none" stroke="#46735B" stroke-width="4.2" stroke-linecap="round" opacity="0" />
+            <!-- Tight Squeeze (> <) -->
+            <path id="eye-left-arc-squeeze" d="M -12 -8 L 8 0 L -12 8" fill="none" stroke="#46735B" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round" opacity="0" />
+          </g>
+
+          <!-- Heart Eye Effect (Love / Affection emotion) -->
+          <g id="eye-left-heart" opacity="0" transform="scale(0.8)">
+            <path d="M 0 15 C -22 1, -22 -16, -9 -16 C -3 -16, 0 -10, 0 -10 C 0 -10, 3 -16, 9 -16 C 22 -16, 22 1, 0 15 Z"
+                  fill="#FF6B8B" stroke="#D94568" stroke-width="2" />
+            <ellipse cx="-7" cy="-7" rx="3" ry="2" transform="rotate(-30 -7 -7)" fill="#FFFFFF" opacity="0.85" />
+          </g>
+        </g>
+
+        <!-- ==================== RIGHT EYE ==================== -->
+        <g id="eye-right-group" transform="translate(350, 262)">
+          <!-- Standard / Wide / Narrow Open Eye -->
+          <g id="eye-right-open">
+            <ellipse id="eye-right-base" cx="0" cy="0" rx="16.5" ry="20" fill="#46735B" />
+            <g id="eye-right-highlights">
+              <circle id="eye-right-hl-main" cx="-5.5" cy="-7.5" r="5.5" fill="#FFFFFF" />
+              <circle id="eye-right-hl-sub" cx="5.5" cy="6.5" r="2.6" fill="#FFFFFF" opacity="0" />
+            </g>
+            <ellipse id="eye-right-cheek-cut" cx="0" cy="21" rx="14" ry="6.5" fill="#A8F0D1" />
+            <rect id="eyelid-right-top" x="-22" y="-26" width="44" height="0" rx="4" fill="#A8F0D1" />
+            <rect id="eyelid-right-bottom" x="-22" y="24" width="44" height="0" rx="4" fill="#A8F0D1" />
+          </g>
+
+          <!-- Closed / Crescent / Wink Eye -->
+          <g id="eye-right-closed" opacity="0">
+            <path id="eye-right-arc-happy" d="M -14 3 Q 0 -13 14 3" fill="none" stroke="#46735B" stroke-width="4.4" stroke-linecap="round" />
+            <path id="eye-right-arc-sleep" d="M -14 -2 Q 0 11 14 -2" fill="none" stroke="#46735B" stroke-width="4.2" stroke-linecap="round" opacity="0" />
+            <path id="eye-right-arc-squeeze" d="M 12 -8 L -8 0 L 12 8" fill="none" stroke="#46735B" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round" opacity="0" />
+          </g>
+
+          <!-- Heart Eye Effect -->
+          <g id="eye-right-heart" opacity="0" transform="scale(0.8)">
+            <path d="M 0 15 C -22 1, -22 -16, -9 -16 C -3 -16, 0 -10, 0 -10 C 0 -10, 3 -16, 9 -16 C 22 -16, 22 1, 0 15 Z"
+                  fill="#FF6B8B" stroke="#D94568" stroke-width="2" />
+            <ellipse cx="-7" cy="-7" rx="3" ry="2" transform="rotate(-30 -7 -7)" fill="#FFFFFF" opacity="0.85" />
+          </g>
+        </g>
+
+        <!-- ==================== EYEBROWS (Hidden in default Neutral/Happy, active for expressive states) ==================== -->
+        <!-- Ghost layer: holds the OUTGOING brows during a crossfade so the
+             switch between two brow shapes dissolves instead of popping. -->
+        <g id="eyebrows-ghost" opacity="0">
+          <path id="eyebrow-left-ghost" d="M 234 233 Q 250 227 266 233" fill="none" stroke="#46735B" stroke-width="4" stroke-linecap="round" />
+          <path id="eyebrow-right-ghost" d="M 334 233 Q 350 227 366 233" fill="none" stroke="#46735B" stroke-width="4" stroke-linecap="round" />
+        </g>
+        <g id="eyebrows-group" opacity="0">
+          <path id="eyebrow-left" d="M 234 233 Q 250 227 266 233" fill="none" stroke="#46735B" stroke-width="4" stroke-linecap="round" />
+          <path id="eyebrow-right" d="M 334 233 Q 350 227 366 233" fill="none" stroke="#46735B" stroke-width="4" stroke-linecap="round" />
+        </g>
+
+        <!-- ==================== MOUTH GROUP (Independently Driven by Emotion & Speech Engine) ==================== -->
+        <g id="mouth-group" transform="translate(300, 297)">
+          <!-- Ghost layer: holds the OUTGOING mouth shape during a crossfade -->
+          <path id="mouth-line-ghost"
+                d="M -16 -3 C -9 10, 9 10, 16 -3"
+                fill="none"
+                stroke="#46735B"
+                stroke-width="4.4"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                opacity="0" />
+          <!-- Closed / Line Smile or Frown Path -->
+          <path id="mouth-line"
+                d="M -16 -3 C -9 10, 9 10, 16 -3"
+                fill="none"
+                stroke="#46735B"
+                stroke-width="4.4"
+                stroke-linecap="round"
+                stroke-linejoin="round" />
+
+          <!-- Open Mouth Cavity (for Speaking, Excited, Laughing, Surprised, Dying of Thirst) -->
+          <g id="mouth-open-group" opacity="0">
+            <path id="mouth-cavity"
+                  d="M -15 -3 C -15 -3, 15 -3, 15 -3 C 15 14, -15 14, -15 -3 Z"
+                  fill="#3B614D"
+                  stroke="#46735B"
+                  stroke-width="3.6"
+                  stroke-linejoin="round" />
+            <!-- Cute Pink Tongue inside Open Mouth -->
+            <ellipse id="mouth-tongue" cx="0" cy="8" rx="8" ry="4.5" fill="#F4898B" />
+          </g>
+
+          <!-- Playful Side Tongue Bleb (for Playful emotion) -->
+          <path id="mouth-blep"
+                d="M 2 3 C 2 13, 13 13, 13 2 Z"
+                fill="#F78E96"
+                stroke="#46735B"
+                stroke-width="2.8"
+                stroke-linejoin="round"
+                opacity="0" />
+        </g>
+
+        <!-- ==================== EMOTION EFFECTS LAYER (Tears, Sweat, Zzz, Hearts, Sparkles) ==================== -->
+        <g id="effects-group">
+          <!-- Crying / Dying of Thirst Tears -->
+          <g id="fx-tears" opacity="0">
+            <!-- Eye Pool Wells -->
+            <path d="M 233 277 Q 250 284 267 277" fill="none" stroke="#7AD7F0" stroke-width="4.5" stroke-linecap="round" />
+            <path d="M 333 277 Q 350 284 367 277" fill="none" stroke="#7AD7F0" stroke-width="4.5" stroke-linecap="round" />
+            <!-- Animated Falling Tear Drops -->
+            <path id="tear-drop-l1" d="M 236 282 C 236 282, 230 293, 236 297 C 242 293, 236 282, 236 282 Z" fill="#8CE2FA" />
+            <path id="tear-drop-l2" d="M 244 295 C 244 295, 239 304, 244 308 C 249 304, 244 295, 244 295 Z" fill="#8CE2FA" />
+            <path id="tear-drop-r1" d="M 364 282 C 364 282, 358 293, 364 297 C 370 293, 364 282, 364 282 Z" fill="#8CE2FA" />
+            <path id="tear-drop-r2" d="M 356 295 C 356 295, 351 304, 356 308 C 361 304, 356 295, 356 295 Z" fill="#8CE2FA" />
+          </g>
+
+          <!-- Nervous Sweat Drop (Scared / Judging / Confused) -->
+          <g id="fx-sweat" opacity="0">
+            <path d="M 392 215 C 392 215, 384 230, 392 236 C 400 230, 392 215, 392 215 Z"
+                  fill="#9BE7FF" stroke="#62B6D4" stroke-width="1.8" />
+          </g>
+
+          <!-- Sleeping Zzz Particles -->
+          <g id="fx-zzz" opacity="0" fill="#5D8F74" font-family="system-ui, -apple-system, sans-serif" font-weight="800">
+            <text id="zzz-1" x="385" y="210" font-size="18">z</text>
+            <text id="zzz-2" x="404" y="188" font-size="23">Z</text>
+            <text id="zzz-3" x="426" y="162" font-size="28">Z</text>
+          </g>
+
+          <!-- Floating Affection Hearts -->
+          <g id="fx-hearts" opacity="0" fill="#FF7597">
+            <path id="float-heart-1" d="M 205 210 C 197 204, 197 196, 202 196 C 204 196, 205 198, 205 198 C 205 198, 206 196, 208 196 C 213 196, 213 204, 205 210 Z" />
+            <path id="float-heart-2" d="M 398 198 C 388 191, 388 181, 394 181 C 397 181, 398 184, 398 184 C 398 184, 399 181, 402 181 C 408 181, 408 191, 398 198 Z" />
+          </g>
+
+          <!-- Sparkles (Excited / Recovered) -->
+          <g id="fx-sparkles" opacity="0" fill="#FFE066" stroke="#E5B822" stroke-width="1.2">
+            <path id="sparkle-1" d="M 192 195 L 195 204 L 204 207 L 195 210 L 192 219 L 189 210 L 180 207 L 189 204 Z" />
+            <path id="sparkle-2" d="M 412 205 L 414 212 L 421 214 L 414 216 L 412 223 L 410 216 L 403 214 L 410 212 Z" />
+          </g>
+
+          <!-- Question Mark (Confused / Thinking) -->
+          <g id="fx-question" opacity="0">
+            <text x="394" y="198" fill="#46735B" font-family="system-ui, -apple-system, sans-serif" font-weight="800" font-size="30">?</text>
+          </g>
+
+          <!-- Anger Vein Mark (Angry) -->
+          <g id="fx-anger" opacity="0" stroke="#E05A5A" stroke-width="3.2" stroke-linecap="round" fill="none">
+            <path d="M 382 195 Q 387 202 380 207" />
+            <path d="M 396 197 Q 389 202 394 209" />
+            <path d="M 379 213 Q 387 209 393 215" />
+          </g>
+        </g>
+
+      </g>
+    </g>
+  </g>
+</svg>
+    </div>
+  </main>
+
+  <!-- Invisible Top-Right Corner Trigger for Touch Devices (Double-tap or hold) -->
+  <button id="dev-corner-trigger" type="button" aria-label="Toggle Developer Controls"></button>
+
+  <!-- Hideable Developer Testing Panel (Press 'D', '`', 3-finger tap, or double-tap top-right corner) -->
+  <aside id="dev-panel" class="hidden" aria-label="Sprout Developer Panel">
+    <div class="dev-header">
+      <div class="dev-title-group">
+        <div class="dev-title">SPROUT // EMOTION &amp; RIG ENGINE</div>
+        <div class="dev-status">
+          Emotion: <span id="status-emotion">Idle</span> &bull; State: <span id="status-anim">Active</span>
+        </div>
+      </div>
+      <button id="dev-close-btn" class="dev-close-btn" type="button" aria-label="Close Panel">&times;</button>
+    </div>
+
+    <div class="dev-tabs">
+      <button class="dev-tab active" data-tab="tab-emotions" type="button">Emotions (25)</button>
+      <button class="dev-tab" data-tab="tab-params" type="button">Parameters</button>
+      <button class="dev-tab" data-tab="tab-actions" type="button">Tests &amp; WS</button>
+    </div>
+
+    <div class="dev-body">
+      <!-- TAB 1: All 25 Emotions -->
+      <div id="tab-emotions" class="dev-tab-content active">
+        <div class="dev-section-label">Basic Emotions (15)</div>
+        <div id="basic-emotion-grid" class="emotion-grid"></div>
+
+        <div class="dev-section-label">Robot States (10)</div>
+        <div id="robot-emotion-grid" class="emotion-grid"></div>
+      </div>
+
+      <!-- TAB 2: Live Parameter Sliders -->
+      <div id="tab-params" class="dev-tab-content">
+        <div class="dev-section-label">Live Engine Parameters</div>
+        <div id="param-slider-list" class="slider-list"></div>
+      </div>
+
+      <!-- TAB 3: Quick Actions, Presets & WebSocket Bridge -->
+      <div id="tab-actions" class="dev-tab-content">
+        <div class="dev-section-label">Animation &amp; Speech Tests</div>
+        <div class="action-grid">
+          <button id="btn-toggle-speak" class="act-btn primary" type="button">Start Speaking</button>
+          <button id="btn-idle" class="act-btn" type="button">Return to Idle</button>
+          <button id="btn-poke" class="act-btn" type="button">Poke / Pet</button>
+          <button id="btn-blink" class="act-btn" type="button">Test Blink</button>
+          <button id="btn-bounce" class="act-btn" type="button">Test Bounce</button>
+          <button id="btn-leaf" class="act-btn" type="button">Test Leaf Sway</button>
+          <button id="btn-random" class="act-btn" type="button">Random Emotion</button>
+        </div>
+
+        <div class="dev-section-label">Preset Management</div>
+        <div class="action-grid">
+          <button id="btn-save-preset" class="act-btn" type="button">Save Preset</button>
+          <button id="btn-restore-preset" class="act-btn" type="button">Restore Preset</button>
+        </div>
+        <div class="preset-row">
+          <button id="btn-reset" class="act-btn danger" style="width:100%" type="button">Reset All to Default</button>
+        </div>
+
+        <div class="dev-section-label">Python FastAPI WebSocket (Optional)</div>
+        <input id="ws-url-input" class="ws-input" type="text" value="ws://localhost:8765/ws/sprout" aria-label="WebSocket Server URL" />
+        <button id="btn-ws-connect" class="act-btn" style="width:100%" type="button">Connect WebSocket</button>
+      </div>
+    </div>
+  </aside>
+
+  <script src="emotions.js"></script>
+  <script src="animations.js"></script>
+  <script src="integration.js"></script>
+</body>
+</html>

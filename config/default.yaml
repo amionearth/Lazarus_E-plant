@@ -1,0 +1,142 @@
+# SPROUT Master Unified Configuration
+
+server:
+  host: "0.0.0.0"
+  port: 8443
+  allow_remote_dashboard: false
+
+rover:
+  ip: "192.168.4.1"
+  port: 80
+  timeout_seconds: 1.0
+  poll_rate_hz: 8.0
+  command_refresh_hz: 5.0
+  mdns_name: "sprout-rover.local"
+
+# Preserved server discovery for Ollama and LM Studio
+servers:
+  ollama:
+    base_url: http://127.0.0.1:11434/v1
+    auto_port_switch: true
+    candidate_ports: [11434, 11435, 11436, 11437, 11438, 11439]
+    timeout_seconds: 180
+  lm_studio:
+    base_url: http://127.0.0.1:1234/v1
+    auto_port_switch: true
+    candidate_ports: [1234, 1235, 1236, 1237, 1238, 1239]
+    timeout_seconds: 120
+
+models:
+  mirage:
+    enabled: true
+    target_fps: 4.0
+    threads: 2
+    conf: 0.25
+  detector:
+    primary: mirage
+    primary_weights: yolo26n.pt
+    fallback_weights: yolo11n.pt
+    classes: [0, 58]
+    note: Cactus Mirage is the primary perception engine.
+  vlm:
+    server: ollama
+    name: hf.co/ggml-org/SmolVLM-256M-Instruct-GGUF:Q8_0
+    temperature: 0.0
+    max_tokens: 400
+    keep_alive: 10m
+    enabled: true
+  llm:
+    server: ollama
+    name: LiquidAI/lfm2.5-1.2b-instruct:latest
+    temperature: 1.0
+    top_p: 0.95
+    repeat_penalty: 1.15
+    max_tokens: 80
+    keep_alive: 10m
+
+camera:
+  target_fps: 5.0
+  width: 1280
+  height: 720
+  preserve_aspect_ratio: true
+
+light:
+  enabled: true
+  target_fps: 5.0
+  threshold: 220
+  min_pixels: 5
+  heatmap_enabled: true
+  heatmap_alpha: 0.40
+
+voice:
+  audio_source: "iphone"           # iphone, laptop, automatic_fallback
+  wakeword:
+    model_path: "models/kiwi.onnx"
+    threshold: 0.70
+    vad_threshold: 0.45
+    sample_rate: 16000
+    frame_ms: 80
+  vad:
+    speech_probability: 0.50
+    min_speech_ms: 200
+    silence_ms: 700
+  recording:
+    max_seconds: 8
+    pre_roll_ms: 250
+    channels: 1
+  stt:
+    engine: "whistle"
+    language: "en"
+  tts:
+    engine: "piper"
+    voice_path: "models/en_US-lessac-medium.onnx"
+    speed: 0.80
+    pitch: 4.0
+    volume: 1.0
+    kid_voice: true
+  pipeline:
+    cooldown_ms: 1600
+
+events:
+  stability_seconds: 1.0
+  movement_threshold: 0.18
+  cooldown_seconds: 30.0
+  human_fast_greeting: true
+
+detector:
+  device: cpu
+  torch_threads: 2
+  camera_infer_fps: 4
+  camera_width: 640
+  camera_height: 480
+  recovery_after_errors: 3
+  imgsz: 416
+  confidence: 0.20
+  person_confidence: 0.45
+  plant_confidence: 0.22
+  max_per_class: 2
+  crop_padding: 0.10
+  crop_max_side: 448
+  light_threshold: 220
+  light_min_pixels: 5
+  light_min_area_ratio: 0.00002
+  light_scan_interval_seconds: 20
+  light_stable_frames: 1
+  plant_stable_frames: 3
+  dark_mean_threshold: 60
+  stable_frames: 5
+  cooldown_seconds: 30
+
+dashboard:
+  host: 127.0.0.1
+  port: 8765
+  candidate_ports: [8765, 8766, 8767, 8768, 8769]
+  queue_size: 4
+
+runs:
+  default_repeats: 5
+  random_seed: 202603
+  report_target_latency_seconds: 8.0
+  report_min_detection_accuracy: 0.70
+  report_max_format_failure_rate: 0.20
+  report_max_fallback_rate: 0.30

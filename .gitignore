@@ -1,0 +1,66 @@
+# Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+
+# Secrets and Local Overrides
+.env
+config/local.yaml
+firmware/**/secrets.h
+certs/*.key
+certs/*.crt
+certs/*.pem
+
+# Ephemeral runtime data & media
+data/
+recordings/
+outputs/
+screenshots/
+logs/
+results/
+*.sqlite
+*.db
+*.wav
+*.mp4
+*.webm
+
+# Model caches and vendor weights
+weights/
+.ultralytics/
+sprout_crash.log
+
+# Node & Frontend
+node_modules/
+.npm/
+
+# Testing & IDE
+.pytest_cache/
+.coverage
+htmlcov/
+.vscode/
+.idea/
+
+# External / user folders
+Lazarus_E-plant/
+
+*.swp
+*~

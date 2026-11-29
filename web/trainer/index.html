@@ -1,0 +1,759 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sprout Voice Lab - Local AI Speech & Wake-Word Workbench</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+  <script src="/static/js/chart.min.js"></script>
+</head>
+<body>
+  <!-- Sidebar Navigation -->
+  <aside>
+    <div class="brand">
+      <h1>SPROUT<span>VOICE LAB</span></h1>
+      <span class="badge-tag">LOCAL BENCHMARK WORKBENCH</span>
+    </div>
+    <nav>
+      <button data-tab="overview" class="active">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg>
+        Overview
+      </button>
+      <a href="/trainer" target="_blank" style="text-decoration:none;">
+        <button type="button" style="background: rgba(16, 185, 129, 0.15); border: 1px solid #10b981; color: #10b981; font-weight: 600; cursor: pointer;">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"></path><path d="M19 10v2a7 7 0 0 1-14 0v-2"></path><line x1="12" y1="19" x2="12" y2="22"></line></svg>
+          Dataset Studio
+        </button>
+      </a>
+      <button data-tab="stt">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
+        STT Lab (Whistle)
+      </button>
+      <button data-tab="tts">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"></path></svg>
+        TTS Lab (Comparison)
+      </button>
+      <button data-tab="pipeline">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+        Pipeline Lab (Full E2E)
+      </button>
+      <button data-tab="benchmarks">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg>
+        Benchmarks
+      </button>
+      <button data-tab="terminal">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="4 17 10 11 4 5"></polyline><line x1="12" y1="19" x2="20" y2="19"></line></svg>
+        Live Terminal
+      </button>
+    </nav>
+    <div class="sidebar-footer">
+      <strong>STANDALONE WORKBENCH</strong><br>
+      No LLM · No Cloud APIs · Localhost Only
+    </div>
+  </aside>
+
+  <!-- Main Container -->
+  <main>
+    <header>
+      <div class="header-left">
+        <small id="headerSub">Sprout Robotics Voice Integration</small>
+        <h2 id="pageTitle">Overview</h2>
+      </div>
+      <div class="header-right">
+        <div class="mic-selector-wrap" title="Change Microphone Input">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--cyan); flex-shrink:0;"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"></path><path d="M19 10v2a7 7 0 0 1-14 0v-2"></path><line x1="12" y1="19" x2="12" y2="22"></line></svg>
+          <select id="globalMicSelect" class="header-mic-select" aria-label="Microphone Selector">
+            <option value="">Default System Microphone</option>
+          </select>
+          <button id="btnRefreshMics" class="btn-icon" title="Refresh Audio Devices">↻</button>
+        </div>
+        <div id="browserMicBadge" class="live-pill" style="cursor:pointer;" title="Click to test/grant browser microphone permission">
+          <i class="status-dot" id="browserMicDot" style="background:var(--amber);"></i>
+          <span id="browserMicStatus">Mic Permission: Check</span>
+        </div>
+        <div class="live-pill">
+          <i class="status-dot" id="systemDot"></i>
+          <span id="systemStatus">Backend Connecting...</span>
+        </div>
+        <button class="btn-emergency" id="btnEmergencyStop" title="Immediate halt of all streams and playback">
+          EMERGENCY STOP
+        </button>
+      </div>
+    </header>
+
+    <!-- Microphone Permission & Diagnostics Alert Banner -->
+    <div id="micPermissionAlert" class="notice notice-info" style="display:flex; margin-bottom:20px; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px;">
+      <div>
+        <strong style="color:#fff;">🎤 Microphone Access:</strong> <span id="micPermissionMsg">Click "Allow Access" to grant browser microphone permissions for voice recording and live audio meters.</span>
+        <br><small style="color:var(--text-muted)">Also verify: <strong>Windows Settings → Privacy & security → Microphone → 'Let desktop apps access your microphone'</strong> is ON so Python can record.</small>
+      </div>
+      <button class="btn btn-primary" id="btnRequestMicPermission" style="flex-shrink:0;">
+        🎤 Allow Microphone Access
+      </button>
+    </div>
+
+    <!-- SECTION A: OVERVIEW -->
+    <section id="tab-overview" class="tab active">
+      <div class="grid cards-4">
+        <div class="card">
+          <label>MICROPHONE</label>
+          <strong id="cardMicStatus">Ready</strong>
+          <small id="cardMicName">Default Device</small>
+        </div>
+        <div class="card">
+          <label>WAKE WORD ENGINE</label>
+          <strong id="cardWakeEngine" style="color:var(--cyan)">openWakeWord</strong>
+          <small id="cardWakeWord">Word: KIWI</small>
+        </div>
+        <div class="card">
+          <label>PRIMARY STT</label>
+          <strong id="cardSttEngine" style="color:var(--purple)">Whistle</strong>
+          <small>Cactus Compute (Local)</small>
+        </div>
+        <div class="card">
+          <label>ACTIVE TTS</label>
+          <strong id="cardTtsEngine" style="color:var(--emerald)">Piper</strong>
+          <small id="cardTtsVoice">Local ONNX Voice</small>
+        </div>
+      </div>
+
+      <div class="grid cards-3">
+        <div class="card">
+          <label>SYSTEM CPU USAGE</label>
+          <strong id="metricCpu">0.0%</strong>
+          <small id="metricProcessCpu">Process: 0.0%</small>
+        </div>
+        <div class="card">
+          <label>RAM CONSUMPTION</label>
+          <strong id="metricRam">0 MB</strong>
+          <small id="metricRamPercent">System: 0%</small>
+        </div>
+        <div class="card">
+          <label>KIWI DETECTIONS</label>
+          <strong id="metricDetections">0</strong>
+          <small id="metricLastDetection">Last: None</small>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header">
+          <h3>Quick Pipeline Controls</h3>
+          <span id="overviewPipelineStatus" class="pill pill-cyan">PIPELINE IDLE</span>
+        </div>
+        <p class="panel-desc">Quickly activate or test the local voice pipeline without leaving the overview screen.</p>
+        <div style="display:flex; gap:12px; align-items:center;">
+          <button class="btn btn-primary" id="btnOverviewStartPipe">Start Voice Pipeline</button>
+          <button class="btn btn-danger" id="btnOverviewStopPipe">Stop Pipeline</button>
+          <button class="btn" id="btnOverviewQuickRecord">Quick Manual Record (STT)</button>
+        </div>
+      </div>
+
+      <div class="grid cards-2">
+        <div class="panel">
+          <div class="panel-header">
+            <h3>Recent Detections</h3>
+          </div>
+          <div class="table-wrap" style="max-height:220px;">
+            <table>
+              <thead><tr><th>Time</th><th>Engine</th><th>Score</th><th>Latency</th></tr></thead>
+              <tbody id="overviewDetectionsBody">
+                <tr><td colspan="4" style="text-align:center;color:var(--text-dim)">No detections yet</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-header">
+            <h3>Recent Transcriptions</h3>
+          </div>
+          <div class="table-wrap" style="max-height:220px;">
+            <table>
+              <thead><tr><th>Time</th><th>Recognized Text</th><th>Duration</th></tr></thead>
+              <tbody id="overviewTranscriptionsBody">
+                <tr><td colspan="3" style="text-align:center;color:var(--text-dim)">No transcriptions yet</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION B: WAKE WORD LAB -->
+    <section id="tab-wakeword" class="tab">
+      <div class="panel">
+        <div class="panel-header">
+          <h3>Wake Word Engine Selection & Device Setup</h3>
+          <span id="wakeEngineBadge" class="pill pill-cyan">openWakeWord (Primary)</span>
+        </div>
+        <div class="form-row">
+          <label class="form-group">
+            Select Engine
+            <select id="selWakeEngine">
+              <option value="openwakeword" selected>openWakeWord (Primary - Custom KIWI ONNX)</option>
+              <option value="porcupine">Picovoice Porcupine (Optional Alternative)</option>
+            </select>
+          </label>
+          <label class="form-group">
+            Microphone Device
+            <select id="selMicDevice">
+              <option value="">Default System Microphone</option>
+            </select>
+          </label>
+          <label class="form-group">
+            Target Wake Phrase
+            <input type="text" id="inpWakePhrase" value="KIWI" readonly>
+          </label>
+        </div>
+
+        <!-- openWakeWord Specific Config -->
+        <div id="cfgOpenWakeWord">
+          <div class="notice notice-info">
+            <strong>openWakeWord Architecture:</strong> Uses custom trained ONNX classifier (models/kiwi.onnx). Filtered via Silero VAD to detect genuine speech activity.
+          </div>
+          <div class="form-row">
+            <label class="form-group">
+              Model Path
+              <input type="text" id="inpOwwModelPath" value="models/kiwi.onnx">
+            </label>
+            <label class="form-group">
+              Detection Threshold (0.05 - 0.95)
+              <input type="number" id="inpOwwThreshold" min="0.05" max="0.95" step="0.05" value="0.5">
+            </label>
+            <label class="form-group">
+              Silero VAD Speech Probability
+              <input type="number" id="inpVadThreshold" min="0.1" max="0.9" step="0.05" value="0.5">
+            </label>
+          </div>
+          <div style="display:flex; gap:10px; margin-top:12px;">
+            <button class="btn" id="btnValidateOwwModel">Validate KIWI ONNX</button>
+            <label class="btn" style="cursor:pointer;">
+              Upload .onnx Model
+              <input type="file" id="fileUploadOww" accept=".onnx" style="display:none;">
+            </label>
+          </div>
+          <pre id="preValidationResult" style="margin-top:12px; font-size:11.5px; background:var(--bg-input); padding:10px; border-radius:6px; display:none;"></pre>
+        </div>
+
+        <!-- Porcupine Specific Config -->
+        <div id="cfgPorcupine" style="display:none;">
+          <div class="notice">
+            <strong>Porcupine Setup Required:</strong> Porcupine requires a valid AccessKey and a custom <code>.ppn</code> keyword model trained for Windows from <a href="https://console.picovoice.ai" target="_blank" style="color:var(--amber)">console.picovoice.ai</a>.
+          </div>
+          <div class="form-row">
+            <label class="form-group">
+              Picovoice AccessKey (from .env)
+              <input type="text" id="inpPorcupineKey" placeholder="PICOVOICE_ACCESS_KEY configured in .env" readonly>
+            </label>
+            <label class="form-group">
+              Custom .ppn Keyword File
+              <input type="text" id="inpPorcupineKeywordPath" placeholder="models/kiwi_windows.ppn">
+            </label>
+            <label class="form-group">
+              Sensitivity (0.0 - 1.0)
+              <input type="number" id="inpPorcupineSensitivity" min="0.1" max="1.0" step="0.05" value="0.5">
+            </label>
+          </div>
+          <div style="display:flex; gap:10px;">
+            <label class="btn" style="cursor:pointer;">
+              Upload Windows .ppn File
+              <input type="file" id="fileUploadPpn" accept=".ppn" style="display:none;">
+            </label>
+          </div>
+        </div>
+
+        <div style="display:flex; gap:12px; margin-top:18px;">
+          <button class="btn btn-emerald" id="btnToggleListening">Start Continuous Listening</button>
+          <button class="btn" id="btnSaveWakeSettings">Save Settings</button>
+        </div>
+      </div>
+
+      <!-- Live Detection & VAD Telemetry -->
+      <div class="grid cards-2">
+        <div class="panel">
+          <h3>Silero Voice Activity Detection (VAD)</h3>
+          <p class="panel-desc">Real-time speech probability distinguishing actual human voice from ambient noise.</p>
+          <div class="meter-box">
+            <div class="meter-header">
+              <span>Speech Probability</span>
+              <span id="valVadProb" style="font-family:var(--font-mono)">0.00</span>
+            </div>
+            <div class="meter-bg">
+              <div class="meter-fill vad" id="barVadProb"></div>
+            </div>
+          </div>
+          <div style="margin-top:12px; display:flex; justify-content:space-between; align-items:center;">
+            <span>Voice Status:</span>
+            <span id="badgeVadStatus" class="pill pill-rose">SILENCE / NO SPEECH</span>
+          </div>
+        </div>
+
+        <div class="panel">
+          <h3>Live Wake Word Confidence</h3>
+          <p class="panel-desc">Model confidence score for the wake phrase KIWI.</p>
+          <div class="meter-box">
+            <div class="meter-header">
+              <span>Confidence Score</span>
+              <span id="valWakeScore" style="font-family:var(--font-mono)">0.00</span>
+            </div>
+            <div class="meter-bg">
+              <div class="meter-fill" id="barWakeScore"></div>
+            </div>
+          </div>
+          <div style="margin-top:12px; display:flex; justify-content:space-between; align-items:center;">
+            <span>Total Detections: <strong id="lblWakeTotalCount">0</strong></span>
+            <span>Last Latency: <strong id="lblWakeLatency">0.0 ms</strong></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- One-Time KIWI Trainer Recorder -->
+      <div class="panel">
+        <div class="panel-header">
+          <h3>🎙️ One-Time KIWI Trainer Recorder</h3>
+          <div style="display:flex; gap:8px;">
+            <span id="badgeTrainerPos" class="pill pill-cyan">0 Positive Clips</span>
+            <span id="badgeTrainerNeg" class="pill pill-amber">0 Negative Clips</span>
+          </div>
+        </div>
+        <p class="panel-desc">
+          Quickly record your own voice saying <strong>"KIWI"</strong> (positive samples) and background silence/noise (negative samples) using your selected microphone. These clips are saved locally to build your model training and calibration dataset.
+        </p>
+
+        <div style="background:var(--bg-input); border:1px solid var(--border); border-radius:8px; padding:16px; margin-bottom:16px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+            <div style="display:flex; gap:10px; align-items:center;">
+              <button class="btn btn-primary" id="btnRecordKiwiPos" style="font-weight:700;">
+                🔴 Record "KIWI" (Positive 1.8s)
+              </button>
+              <button class="btn" id="btnRecordKiwiNeg">
+                ⚪ Record Noise / Silence (Negative 2.0s)
+              </button>
+            </div>
+            <span id="lblTrainerStatus" style="font-family:var(--font-mono); font-size:12px; color:var(--text-muted);">
+              Ready to record
+            </span>
+          </div>
+        </div>
+
+        <div class="grid cards-2" style="margin-bottom:16px;">
+          <div>
+            <label style="font-weight:600; font-size:11.5px; color:var(--cyan); display:block; margin-bottom:6px;">POSITIVE "KIWI" CLIPS (<span id="lblPosCount">0</span>)</label>
+            <div id="listPosClips" style="max-height:160px; overflow-y:auto; border:1px solid var(--border); border-radius:6px; padding:6px; background:var(--bg-secondary); font-size:12px;">
+              <div style="color:var(--text-dim); padding:8px; text-align:center;">No positive clips recorded yet</div>
+            </div>
+          </div>
+          <div>
+            <label style="font-weight:600; font-size:11.5px; color:var(--amber); display:block; margin-bottom:6px;">NEGATIVE / BACKGROUND CLIPS (<span id="lblNegCount">0</span>)</label>
+            <div id="listNegClips" style="max-height:160px; overflow-y:auto; border:1px solid var(--border); border-radius:6px; padding:6px; background:var(--bg-secondary); font-size:12px;">
+              <div style="color:var(--text-dim); padding:8px; text-align:center;">No negative clips recorded yet</div>
+            </div>
+          </div>
+        </div>
+
+        <div style="display:flex; gap:12px; align-items:center; flex-wrap:wrap;">
+          <button class="btn btn-primary" id="btnTrainerTrainAndBuild" style="font-weight:700;">
+            🚀 Train & Build models/kiwi.onnx
+          </button>
+          <button class="btn btn-emerald" id="btnTrainerAutoCalibrate">
+            ⚡ Calibrate KIWI Threshold on Dataset
+          </button>
+          <button class="btn" id="btnTrainerRefresh">
+            Refresh Dataset
+          </button>
+        </div>
+      </div>
+
+      <!-- Accuracy Lab (Positive / Negative Testing) -->
+      <div class="panel">
+        <h3>Accuracy Lab & Threshold Calibration</h3>
+        <p class="panel-desc">Upload positive KIWI clips and negative clips (silence, background noise, similar sounds) to sweep thresholds and measure precision, recall, and F1 score.</p>
+        <div class="form-row">
+          <label class="form-group">
+            Positive Clips (WAV saying "KIWI")
+            <input type="file" id="filePositiveClips" accept=".wav" multiple>
+          </label>
+          <label class="form-group">
+            Negative Clips (WAV with silence/noise/distractors)
+            <input type="file" id="fileNegativeClips" accept=".wav" multiple>
+          </label>
+          <label class="form-group" style="justify-content:flex-end;">
+            <span style="display:flex; align-items:center; gap:8px;">
+              <input type="checkbox" id="chkApplyRecommendedThreshold" style="width:auto; margin:0;">
+              Apply Recommended Threshold
+            </span>
+          </label>
+        </div>
+        <div style="display:flex; gap:12px; align-items:center;">
+          <button class="btn btn-primary" id="btnRunEvaluation">Run Accuracy Calibration</button>
+          <label class="btn" style="cursor:pointer;">
+            Test Single WAV Clip
+            <input type="file" id="fileTestSingleClip" accept=".wav" style="display:none;">
+          </label>
+        </div>
+        <div id="evalResultsContainer" style="margin-top:16px; display:none;">
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Threshold</th><th>TP</th><th>FP</th><th>FN</th><th>Precision</th><th>Recall</th><th>F1 Score</th></tr></thead>
+              <tbody id="evalTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION C: STT LAB -->
+    <section id="tab-stt" class="tab">
+      <div class="panel">
+        <div class="panel-header">
+          <h3>Cactus Compute Whistle STT</h3>
+          <span class="pill pill-purple">Local English Model</span>
+        </div>
+        <p class="panel-desc">Primary local Speech-to-Text engine. Processes 16 kHz mono PCM WAV directly on CPU.</p>
+        <div class="form-row">
+          <label class="form-group">
+            Microphone Device
+            <select id="selSttMicDevice">
+              <option value="">Default System Microphone</option>
+            </select>
+          </label>
+          <label class="form-group">
+            Recording Mode
+            <select id="selSttRecordMode">
+              <option value="backend" selected>Laptop Hardware Mic (sounddevice - Recommended)</option>
+              <option value="browser">Browser Microphone (Web Audio 16kHz PCM WAV)</option>
+            </select>
+          </label>
+          <label class="form-group">
+            Language
+            <input type="text" value="en (English Only)" readonly>
+          </label>
+        </div>
+
+        <div class="form-row" style="align-items:center;">
+          <div class="form-group" style="flex:1;">
+            <label style="margin-bottom:6px; display:block;">Live Recording & Audio Input</label>
+            <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+              <button class="btn btn-primary" id="btnSttRecordToggle" style="font-weight:600;">
+                <span id="sttRecordDot" class="status-dot"></span>
+                <span id="sttRecordText">Record From Microphone</span>
+              </button>
+              <label class="btn" style="cursor:pointer;">
+                📁 Upload WAV File
+                <input type="file" id="fileSttUpload" accept=".wav" style="display:none;">
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <div id="sttNoticeBox" style="display:none; padding:10px 14px; border-radius:6px; margin:10px 0; font-size:12.5px; font-weight:500;"></div>
+
+        <!-- Waveform visualizer -->
+        <div class="waveform-container">
+          <canvas id="sttWaveformCanvas" class="waveform-canvas"></canvas>
+          <div id="sttAudioPlayerContainer" style="margin-top:8px; display:none;">
+            <audio id="sttAudioPlayer" controls style="width:100%; height:32px;"></audio>
+          </div>
+        </div>
+
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-top:12px;">
+          <button class="btn btn-emerald" id="btnExecuteTranscription">Transcribe Audio</button>
+          <div id="sttLatencyBadge" style="font-size:12px; color:var(--text-muted);">Processing: Ready</div>
+        </div>
+
+        <div style="margin-top:18px;">
+          <label style="font-weight:600; font-size:12px; color:var(--text-muted);">TRANSCRIPTION RESULT:</label>
+          <pre id="preSttResult" style="margin-top:6px; font-size:15px; color:#fff; min-height:60px; font-weight:500;">No transcription yet.</pre>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header">
+          <h3>Transcription History</h3>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>ID</th><th>Audio File</th><th>Recognized Text</th><th>Duration</th><th>Processing Time</th><th>RTF</th><th>Timestamp</th></tr></thead>
+            <tbody id="sttHistoryBody">
+              <tr><td colspan="7" style="text-align:center;color:var(--text-dim)">No history recorded</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION D: TTS LAB -->
+    <section id="tab-tts" class="tab">
+      <div class="panel">
+        <div class="panel-header">
+          <h3>Text-to-Speech Engine Comparison Laboratory</h3>
+          <span id="ttsEngineBadge" class="pill pill-emerald">Piper TTS</span>
+        </div>
+        <div class="form-row">
+          <label class="form-group">
+            Select TTS Engine
+            <select id="selTtsEngine">
+              <option value="piper" selected>Piper (Fast Local Neural TTS)</option>
+              <option value="kokoro">Kokoro-82M / Kokoro ONNX</option>
+              <option value="tinyvoca">TinyVoca (4.5M Ultra-Lightweight)</option>
+            </select>
+          </label>
+          <label class="form-group">
+            Voice Preset
+            <select id="selTtsVoice">
+              <option value="">Default Voice</option>
+            </select>
+          </label>
+          <label class="form-group">
+            Model Status
+            <span id="ttsModelStatusBadge" class="pill pill-amber" style="align-self:flex-start; margin-top:8px;">Checking...</span>
+          </label>
+        </div>
+
+        <!-- Voice Persona & Kid Voice Presets -->
+        <div style="background:rgba(56, 189, 248, 0.06); border:1px solid rgba(56, 189, 248, 0.25); border-radius:8px; padding:12px 16px; margin:16px 0;">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+            <label style="display:flex; align-items:center; gap:8px; cursor:pointer; font-weight:700; color:var(--cyan); font-size:13px; margin:0;">
+              <input type="checkbox" id="chkKidVoiceMode" checked style="width:16px; height:16px; accent-color:var(--cyan); margin:0;">
+              🧒 Kid Voice Mode (Sprout Child Robot Persona)
+            </label>
+            <div style="display:flex; gap:6px; flex-wrap:wrap;">
+              <button class="term-btn active" id="btnPresetKid" title="Pitch +4.5st, Speed 1.15x">🧒 Sprout Kid</button>
+              <button class="term-btn" id="btnPresetRobotKid" title="Pitch +5.5st, Speed 1.20x">🤖 Robot Kid</button>
+              <button class="term-btn" id="btnPresetTinySprout" title="Pitch +6.5st, Speed 1.10x">🧸 Tiny Sprout</button>
+              <button class="term-btn" id="btnPresetNatural" title="Normal adult pitch and speed">👤 Adult Natural</button>
+            </div>
+          </div>
+          <small style="color:var(--text-muted); font-size:11px; display:block; margin-top:6px;">
+            Shifts fundamental vocal pitch ($F_0$) and vocal tract resonances upward while preserving speech intelligibility to generate child-like articulation.
+          </small>
+        </div>
+
+        <!-- Voice / Synthesis Controls -->
+        <div class="form-row">
+          <label class="form-group">
+            Speaking Speed (<span id="valTtsSpeed">1.15</span>x)
+            <input type="range" id="rngTtsSpeed" min="0.5" max="2.0" step="0.05" value="1.15">
+          </label>
+          <label class="form-group">
+            Pitch Shift (<span id="valTtsPitch">+4.5</span> semitones)
+            <input type="range" id="rngTtsPitch" min="-12" max="12" step="0.5" value="4.5">
+            <small id="lblPitchNote" style="font-size:10px; color:var(--cyan); margin-top:2px;">Child voice pitch transposition active</small>
+          </label>
+          <label class="form-group">
+            Output Volume (<span id="valTtsVolume">100</span>%)
+            <input type="range" id="rngTtsVolume" min="0.1" max="2.0" step="0.1" value="1.0">
+          </label>
+        </div>
+
+        <label class="form-group" style="margin-top:10px;">
+          Input Text to Synthesize
+          <textarea id="txtTtsInput" rows="3">Hello, I am Sprout. Local speech synthesis workbench is ready.</textarea>
+        </label>
+
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-top:14px;">
+          <div style="display:flex; gap:10px;">
+            <button class="btn btn-primary" id="btnTtsGenerate">Generate Speech</button>
+            <button class="btn" id="btnTtsDownloadModel">Download Model Weights</button>
+            <button class="btn btn-danger" id="btnTtsUnload">Unload Model</button>
+          </div>
+          <div id="ttsMetricsSummary" style="font-size:12px; color:var(--text-muted); font-family:var(--font-mono);">
+            RTF: — | Latency: —
+          </div>
+        </div>
+
+        <!-- TTS Audio Player & Download -->
+        <div id="ttsOutputBox" style="margin-top:18px; display:none;">
+          <audio id="ttsAudioPlayer" controls style="width:100%; height:36px;"></audio>
+          <div style="margin-top:8px; display:flex; justify-content:flex-end;">
+            <a id="btnTtsDownloadWav" class="btn" download="sprout_speech.wav">Download Generated WAV</a>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header">
+          <h3>Engine Installation & Information Guide</h3>
+        </div>
+        <div id="ttsGuideContent" style="font-size:12px; color:var(--text-muted); line-height:1.7;">
+          Select an engine above to review its installation requirements, parameter support, and local weight paths.
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION E: PIPELINE LAB -->
+    <section id="tab-pipeline" class="tab">
+      <div class="panel">
+        <div class="panel-header">
+          <h3>Full Voice Pipeline (End-to-End Integration)</h3>
+          <span id="pipeStatusBadge" class="pill pill-cyan">IDLE</span>
+        </div>
+        <p class="panel-desc">
+          Continuous loop: <strong>Microphone → Silero VAD + KIWI Wake Word → Record Speech → Cactus Whistle STT → Selected TTS Engine → Speaker Output</strong>.
+          <br>Wake word detection automatically pauses during speaker output and enters a cooldown period to prevent Sprout from self-triggering.
+        </p>
+
+        <!-- Step Progression Visual Nodes -->
+        <div class="pipeline-flow">
+          <div class="pipe-step" id="nodeMic">
+            <div class="step-icon">1</div>
+            <div class="step-label">Microphone</div>
+            <div class="step-sub">16kHz Stream</div>
+          </div>
+          <div class="pipe-arrow">→</div>
+          <div class="pipe-step" id="nodeWake">
+            <div class="step-icon">2</div>
+            <div class="step-label">VAD & Wake</div>
+            <div class="step-sub">KIWI Check</div>
+          </div>
+          <div class="pipe-arrow">→</div>
+          <div class="pipe-step" id="nodeRec">
+            <div class="step-icon">3</div>
+            <div class="step-label">Recording</div>
+            <div class="step-sub">Silence Term</div>
+          </div>
+          <div class="pipe-arrow">→</div>
+          <div class="pipe-step" id="nodeStt">
+            <div class="step-icon">4</div>
+            <div class="step-label">Whistle STT</div>
+            <div class="step-sub">Transcribe</div>
+          </div>
+          <div class="pipe-arrow">→</div>
+          <div class="pipe-step" id="nodeTts">
+            <div class="step-icon">5</div>
+            <div class="step-label">TTS Synthesis</div>
+            <div class="step-sub">Voice Render</div>
+          </div>
+          <div class="pipe-arrow">→</div>
+          <div class="pipe-step" id="nodePlay">
+            <div class="step-icon">6</div>
+            <div class="step-label">Speaker Out</div>
+            <div class="step-sub">Mic Paused</div>
+          </div>
+          <div class="pipe-arrow">→</div>
+          <div class="pipe-step" id="nodeCooldown">
+            <div class="step-icon">7</div>
+            <div class="step-label">Cooldown</div>
+            <div class="step-sub">Rearm</div>
+          </div>
+        </div>
+
+        <div style="display:flex; gap:12px; align-items:center; margin-bottom:18px;">
+          <button class="btn btn-emerald" id="btnPipeStart">Start Continuous Pipeline</button>
+          <button class="btn btn-danger" id="btnPipeStop">Stop Pipeline</button>
+          <span id="pipeCurrentMessage" style="font-size:12.5px; color:var(--text-muted); font-family:var(--font-mono);">Waiting to start...</span>
+        </div>
+
+        <div class="grid cards-2">
+          <div class="panel" style="margin-top:0;">
+            <label style="font-weight:600; font-size:11.5px; color:var(--text-muted);">RECOGNIZED USER COMMAND:</label>
+            <pre id="prePipeSttResult" style="margin-top:6px; font-size:15px; min-height:48px; color:var(--cyan);">[Awaiting Speech]</pre>
+          </div>
+          <div class="panel" style="margin-top:0;">
+            <label style="font-weight:600; font-size:11.5px; color:var(--text-muted);">LAST PIPELINE RESPONSE AUDIO:</label>
+            <div style="margin-top:8px;">
+              <audio id="pipeAudioPlayer" controls style="width:100%; height:34px;"></audio>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid cards-4" style="margin-top:14px;">
+          <div class="card">
+            <label>WAKE LATENCY</label>
+            <strong id="pipeLatencyWake">0.0 ms</strong>
+          </div>
+          <div class="card">
+            <label>STT LATENCY</label>
+            <strong id="pipeLatencyStt">0.00 s</strong>
+          </div>
+          <div class="card">
+            <label>TTS LATENCY</label>
+            <strong id="pipeLatencyTts">0.00 s</strong>
+          </div>
+          <div class="card">
+            <label>TOTAL E2E LATENCY</label>
+            <strong id="pipeLatencyTotal" style="color:var(--cyan)">0.00 s</strong>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION F: BENCHMARKS -->
+    <section id="tab-benchmarks" class="tab">
+      <div class="panel">
+        <div class="panel-header">
+          <h3>Model Performance Benchmarks (SQLite Persisted)</h3>
+          <div style="display:flex; gap:10px;">
+            <button class="btn" id="btnRefreshBenchmarks">Refresh</button>
+            <button class="btn btn-danger" id="btnClearBenchmarks">Clear History</button>
+          </div>
+        </div>
+
+        <div class="grid cards-2" style="margin-bottom:20px;">
+          <div class="panel" style="margin-top:0;">
+            <label style="font-weight:600; font-size:12px; color:var(--text-muted);">REAL-TIME FACTOR (RTF) COMPARISON</label>
+            <div style="height:220px; position:relative; margin-top:10px;">
+              <canvas id="chartRtf"></canvas>
+            </div>
+          </div>
+          <div class="panel" style="margin-top:0;">
+            <label style="font-weight:600; font-size:12px; color:var(--text-muted);">INFERENCE LATENCY (SECONDS)</label>
+            <div style="height:220px; position:relative; margin-top:10px;">
+              <canvas id="chartLatency"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>ID</th><th>Type</th><th>Model</th><th>Inference (s)</th><th>Audio (s)</th><th>RTF</th><th>CPU (%)</th><th>RAM (MB)</th><th>Status</th><th>Timestamp</th></tr></thead>
+            <tbody id="benchmarksTableBody">
+              <tr><td colspan="10" style="text-align:center;color:var(--text-dim)">No benchmarks recorded yet</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION G: TERMINAL -->
+    <section id="tab-terminal" class="tab">
+      <div class="panel" style="padding:0; overflow:hidden;">
+        <div class="terminal-container">
+          <div class="term-toolbar">
+            <div class="term-filters">
+              <span style="font-size:11px; color:var(--text-dim); margin-right:4px;">FILTER:</span>
+              <button class="term-btn active" data-filter="ALL">ALL</button>
+              <button class="term-btn" data-filter="SYSTEM">SYSTEM</button>
+              <button class="term-btn" data-filter="MIC">MIC</button>
+              <button class="term-btn" data-filter="WAKE">WAKE</button>
+              <button class="term-btn" data-filter="VAD">VAD</button>
+              <button class="term-btn" data-filter="REC">REC</button>
+              <button class="term-btn" data-filter="STT">STT</button>
+              <button class="term-btn" data-filter="TTS">TTS</button>
+              <button class="term-btn" data-filter="PIPELINE">PIPELINE</button>
+              <button class="term-btn" data-filter="ERROR">ERROR</button>
+            </div>
+            <div style="display:flex; gap:8px;">
+              <button class="term-btn" id="btnTermCopy">Copy Logs</button>
+              <button class="term-btn" id="btnTermExport">Export Logs</button>
+              <button class="term-btn" id="btnTermClear">Clear</button>
+              <button class="term-btn active" id="btnTermAutoScroll">Auto-scroll: ON</button>
+            </div>
+          </div>
+          <pre class="terminal-screen" id="termScreen"></pre>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Modular Scripts -->
+  <script src="/static/js/terminal.js"></script>
+  <script src="/static/js/charts.js"></script>
+  <script src="/static/js/wakeword.js"></script>
+  <script src="/static/js/stt.js"></script>
+  <script src="/static/js/tts.js"></script>
+  <script src="/static/js/pipeline.js"></script>
+  <script src="/static/js/dashboard.js"></script>
+  <script src="/static/js/app.js"></script>
+</body>
+</html>

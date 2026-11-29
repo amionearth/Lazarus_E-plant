@@ -1,0 +1,631 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Sprout // Visual Intelligence Console</title>
+  <style>
+    :root{--bg:#090d0b;--panel:#111814;--panel2:#16201b;--line:#223126;--line2:#2c4032;--text:#e4eee6;--muted:#8ea094;--green:#9be6a9;--green2:#4fbc77;--amber:#f3c879;--red:#ff8585;--blue:#9dccff;--cyan:#6ee7b7;--mono:ui-monospace,SFMono-Regular,Consolas,monospace;--sans:Inter,Segoe UI,Arial,sans-serif}
+    *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 15% 0%,#142218 0%,var(--bg) 55%);color:var(--text);font:14px/1.5 var(--sans);min-height:100vh}
+    header{height:76px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 clamp(16px,4vw,48px);background:#090d0bdb;position:sticky;top:0;z-index:10;backdrop-filter:blur(16px)}
+    .brand{display:flex;align-items:center;gap:13px}.mark{width:36px;height:36px;border:1px solid #4a8c5c;border-radius:50% 50% 48% 12%;transform:rotate(-45deg);display:grid;place-items:center;color:var(--green);font-size:21px}.mark span{transform:rotate(45deg)}.brand h1{font:600 15px var(--mono);letter-spacing:.13em;margin:0}.brand small{display:block;color:var(--muted);font-size:10px;letter-spacing:.08em;margin-top:2px}
+    .head-right,.controls{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.live-pill,.status-pill{display:flex;align-items:center;gap:7px;border:1px solid var(--line);border-radius:999px;padding:6px 12px;color:var(--muted);font:11px var(--mono);text-transform:uppercase;letter-spacing:.07em}.dot{width:7px;height:7px;border-radius:50%;background:#64756a;box-shadow:0 0 0 3px #64756a22}.dot.ready,.dot.complete{background:var(--green2);box-shadow:0 0 0 3px #4fbc7727}.dot.busy,.dot.processing{background:var(--amber);box-shadow:0 0 0 3px #f3c87924;animation:pulse 1.2s infinite}.dot.error{background:var(--red);box-shadow:0 0 0 3px #ff858522}.dot.queued,.dot.waiting{background:var(--blue);box-shadow:0 0 0 3px #9dccff20}@keyframes pulse{50%{opacity:.42}}
+    main{max-width:1600px;padding:20px clamp(14px,3vw,38px) 56px;margin:auto}.intro{display:flex;align-items:end;justify-content:space-between;gap:20px;margin:8px 0 18px}.intro h2{font-size:clamp(22px,2.5vw,30px);letter-spacing:-.03em;margin:0 0 4px}.intro p{color:var(--muted);margin:0;font-size:13px}
+    .button{background:var(--panel2);border:1px solid var(--line);color:var(--text);border-radius:8px;padding:8px 13px;font:11px var(--mono);cursor:pointer;transition:.15s;display:inline-flex;align-items:center;gap:6px}.button:hover{border-color:#58936a;color:var(--green)}.button:disabled{opacity:.55;cursor:wait}.button.pause{color:var(--amber)}.button.primary{background:#183624;border-color:#38724d;color:var(--green);font-weight:600}.button.primary:hover{background:#204830}
+    .metrics{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-bottom:14px}.metric{background:linear-gradient(140deg,#151f19,#0f1511);border:1px solid var(--line);padding:12px 14px;border-radius:10px;min-height:72px}.metric .label{color:var(--muted);text-transform:uppercase;letter-spacing:.09em;font:10px var(--mono)}.metric .value{font:600 17px var(--mono);margin-top:6px}.metric .value small{font-size:11px;color:var(--muted);font-weight:400}
+    
+    /* Interactive Controls Panel */
+    .controls-panel{background:#101713;border:1px solid var(--line2);border-radius:12px;padding:14px 18px;margin-bottom:16px}
+    .controls-panel-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px;font:11px var(--mono);text-transform:uppercase;color:var(--green);letter-spacing:.08em}
+    .controls-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+    .control-item{display:flex;flex-direction:column;gap:6px}
+    .control-item label{font:10px var(--mono);color:var(--muted);text-transform:uppercase;display:flex;justify-content:space-between}
+    .control-item input[type=range]{accent-color:var(--green2);cursor:pointer}
+    .actions-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
+    .toggle-label{display:inline-flex;align-items:center;gap:7px;cursor:pointer;font:11px var(--mono);color:var(--text);margin-right:8px}
+    .toggle-label input{accent-color:var(--green2);cursor:pointer}
+    
+    .pipeline{display:flex;align-items:center;gap:8px;background:#101713;border:1px solid var(--line);border-radius:10px;padding:11px 14px;margin-bottom:16px;overflow-x:auto}.stage-chip{display:flex;align-items:center;gap:8px;min-width:135px}.stage-name{font:11px var(--mono);text-transform:uppercase;letter-spacing:.06em}.stage-model{font:10px var(--mono);color:var(--muted);white-space:nowrap;max-width:240px;overflow:hidden;text-overflow:ellipsis}.arrow{color:#536459;font:16px var(--mono);padding:0 4px}.queue-track{margin-left:auto;display:flex;align-items:center;gap:8px;white-space:nowrap;color:var(--muted);font:11px var(--mono)}.queue-count{border:1px solid #46654e;color:var(--green);border-radius:6px;padding:3px 8px}
+    .grid{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(380px,.8fr);gap:14px;align-items:start}.stack{display:grid;gap:14px}.card{background:linear-gradient(145deg,#131b16,#0e1411);border:1px solid var(--line);border-radius:12px;overflow:hidden;min-width:0}.card-head{padding:12px 16px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:10px}.card-title{font:11px var(--mono);text-transform:uppercase;letter-spacing:.1em;display:flex;align-items:center;gap:9px}.card-title .num{color:#668074}.tag{border:1px solid var(--line);border-radius:999px;color:var(--muted);padding:3px 8px;font:10px var(--mono)}.tag.ready{color:var(--green);border-color:#31553c}.tag.error{color:var(--red);border-color:#603535}.tag.busy{color:var(--amber);border-color:#695534}
+    .camera{background:#060807;aspect-ratio:16/9;display:grid;place-items:center;position:relative;overflow:hidden}.camera img{width:100%;height:100%;object-fit:contain}.cam-overlay{position:absolute;left:12px;bottom:11px;background:#080c0ae6;border:1px solid #314034;border-radius:6px;padding:5px 8px;font:10px var(--mono);color:var(--green)}.card-body{padding:14px 16px}.object-list{display:flex;flex-wrap:wrap;gap:8px;min-height:27px}.object{border:1px solid #395b42;background:#1b2a20;border-radius:7px;padding:5px 8px;color:#c4f3cd;font:11px var(--mono)}.object.human{border-color:#576345;background:#282c1c;color:#ecd99e}.object.plant{border-color:#395b42}.object.sun,.object.light{border-color:#745c37;background:#302514;color:#f6d38e}.empty{color:var(--muted);font:12px var(--mono)}.stats-line{display:flex;gap:18px;flex-wrap:wrap;margin-top:12px;color:var(--muted);font:11px var(--mono)}.stats-line b{font-weight:500;color:var(--text)}
+    
+    .light-sources{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px;margin-top:10px}
+    .light-card{border:1px solid #324436;background:#142018;border-radius:6px;padding:8px 10px;font:10px var(--mono)}
+    .light-card.brightest{border-color:#846731;background:#241d11}
+    
+    .vlm-view{display:grid;grid-template-columns:130px 1fr;gap:14px;align-items:start}.crop-box{width:130px;aspect-ratio:1;background:#080c0a;border:1px solid var(--line);border-radius:8px;display:grid;place-items:center;overflow:hidden}.crop-box img{width:100%;height:100%;object-fit:contain}.crop-placeholder{color:#69776c;font:10px var(--mono);text-align:center;padding:6px}.facts{display:grid;gap:8px}.fact{display:grid;grid-template-columns:110px minmax(0,1fr);gap:8px;border-bottom:1px solid #1c271f;padding-bottom:6px}.fact:last-child{border:0}.fact label{font:10px var(--mono);text-transform:uppercase;color:var(--muted)}.fact span{font-size:12px;overflow-wrap:anywhere}.raw{margin-top:10px}.raw summary,.debug-details summary{cursor:pointer;color:var(--muted);font:10px var(--mono)}.raw pre,.debug-json{white-space:pre-wrap;overflow-wrap:anywhere;background:#0b100d;border:1px solid var(--line);padding:9px;border-radius:7px;color:#bac9bd;font:10px/1.5 var(--mono);max-height:260px;overflow:auto}
+    .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}.chip{border-radius:4px;padding:2px 7px;font:10px var(--mono)}.chip.roast{background:#2a1c1a;border:1px solid #5a3430;color:#fca5a5}.chip.compliment{background:#16271c;border:1px solid #2f5a3a;color:#a7f3d0}
+    
+    .line-output{background:#121e15;border:1px solid #2c4732;border-left:4px solid var(--green2);border-radius:8px;padding:14px 16px;font-size:16px;line-height:1.45;min-height:64px;overflow-wrap:anywhere}.line-meta{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.line-meta .tag{font-size:9px}
+    .prompt-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.prompt-field{display:grid;gap:7px;color:var(--muted);font:10px var(--mono);letter-spacing:.06em}.prompt-field textarea{width:100%;min-height:190px;resize:vertical;border:1px solid var(--line);border-radius:7px;background:#0b100d;color:var(--text);padding:10px;font:12px/1.5 var(--sans)}.prompt-field textarea:focus{outline:1px solid #58936a;border-color:#58936a}.prompt-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.prompt-note{color:var(--muted);font-size:11px;margin:10px 0 0}.prompt-status{font:10px var(--mono);color:var(--green)}.prompt-footer{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-top:4px}
+    .debug-top{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}.debug-box{border:1px solid var(--line);border-radius:6px;padding:6px 9px;color:var(--muted);font:10px var(--mono)}.debug-box b{color:var(--text);font-weight:500}.debug-details{border-top:1px solid #1c271f;padding:9px 0}.debug-details:first-of-type{border-top:0}.debug-details summary{display:flex;align-items:center;justify-content:space-between;gap:8px;list-style:none}.debug-details summary::-webkit-details-marker{display:none}.copy-button{padding:3px 7px;font-size:9px}.debug-speech{border-left:2px solid var(--green2);padding:8px 11px;background:#101913;border-radius:4px;overflow-wrap:anywhere}
+    .events{max-height:220px;overflow:auto}.event-row{display:grid;grid-template-columns:62px 82px minmax(0,1fr);gap:8px;padding:8px 14px;border-bottom:1px solid #1c271f;font:10px var(--mono);align-items:start}.event-row:last-child{border:0}.event-time{color:var(--muted)}.event-trigger{color:var(--green);text-transform:uppercase}.event-text{color:#c2d0c5;overflow-wrap:anywhere}.logs{max-height:160px;overflow:auto}.log-row{padding:5px 14px;border-bottom:1px solid #1c271f;color:var(--muted);font:10px/1.5 var(--mono);overflow-wrap:anywhere}.footer{margin-top:20px;text-align:center;color:#5a685e;font:10px var(--mono);letter-spacing:.03em}
+    
+    @media(max-width:1100px){.metrics{grid-template-columns:repeat(3,1fr)}.controls-grid{grid-template-columns:repeat(2,1fr)}}
+    @media(max-width:850px){.grid{grid-template-columns:1fr}.metrics{grid-template-columns:repeat(2,1fr)}.controls-grid{grid-template-columns:1fr}}
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="mark"><span>✳</span></div>
+      <div>
+        <h1>SPROUT <span style="color:var(--green)">//</span> VISION CONSOLE</h1>
+        <small>PARALLEL ARCHITECTURE · CACTUS MIRAGE · LIGHT · SMOLVLM · LFM PERSONALITY</small>
+      </div>
+    </div>
+    <div class="head-right">
+      <div class="live-pill"><i class="dot" id="system-dot"></i><span id="system-status">CONNECTING</span></div>
+      <div class="tag" id="cpu-pill">CPU --%</div>
+      <div class="tag" id="clock">--:--:--</div>
+    </div>
+  </header>
+
+  <main>
+    <section class="intro">
+      <div>
+        <h2>Perception dashboard</h2>
+        <p>Inspect Mirage perception, OpenCV light intelligence, event-driven SmolVLM observations, and LFM personality dialogue.</p>
+      </div>
+      <div class="controls">
+        <button class="button primary" id="manual-analyze-btn" onclick="triggerManualAnalyze()">⚡ ANALYZE CURRENT FRAME NOW</button>
+        <button class="button pause" id="camera-toggle" onclick="toggleCamera()">PAUSE CAMERA</button>
+      </div>
+    </section>
+
+    <!-- Top Metrics -->
+    <section class="metrics">
+      <div class="metric"><div class="label">Camera Receiver</div><div class="value" id="metric-camera">Starting</div></div>
+      <div class="metric"><div class="label">Mirage Perception</div><div class="value" id="metric-mirage">0.0 <small>fps</small></div></div>
+      <div class="metric"><div class="label">Light Intelligence</div><div class="value" id="metric-light">0.0 <small>fps</small></div></div>
+      <div class="metric"><div class="label">Inference Queue</div><div class="value" id="metric-queue">0 <small>/ 7 queued</small></div></div>
+      <div class="metric"><div class="label">CPU & RAM</div><div class="value" id="metric-system">--% <small>/ --%</small></div></div>
+    </section>
+
+    <!-- Interactive Controls Panel -->
+    <section class="controls-panel">
+      <div class="controls-panel-head">
+        <span>⚡ Interactive Pipeline Controls & Tuning</span>
+        <span id="settings-status" style="color:var(--muted)">READY</span>
+      </div>
+      <div class="controls-grid">
+        <div class="control-item">
+          <label>Mirage Target FPS: <b id="val-mirage-fps">4.0</b></label>
+          <input type="range" id="slider-mirage-fps" min="1" max="10" step="0.5" value="4" oninput="$('val-mirage-fps').textContent=this.value" onchange="updateSettings()">
+        </div>
+        <div class="control-item">
+          <label>Light Scan FPS: <b id="val-light-fps">5.0</b></label>
+          <input type="range" id="slider-light-fps" min="1" max="15" step="1" value="5" oninput="$('val-light-fps').textContent=this.value" onchange="updateSettings()">
+        </div>
+        <div class="control-item">
+          <label>Movement Stability: <b id="val-stability">0.4</b>s</label>
+          <input type="range" id="slider-stability" min="0.2" max="2.0" step="0.1" value="0.4" oninput="$('val-stability').textContent=this.value+'s'" onchange="updateSettings()">
+        </div>
+        <div class="control-item">
+          <label>Subject Cooldown: <b id="val-cooldown">15</b>s</label>
+          <input type="range" id="slider-cooldown" min="5" max="60" step="5" value="15" oninput="$('val-cooldown').textContent=this.value+'s'" onchange="updateSettings()">
+        </div>
+      </div>
+      <div class="actions-bar">
+        <label class="toggle-label"><input type="checkbox" id="toggle-heatmap" checked onchange="updateSettings()"> Heatmap Overlay</label>
+        <label class="toggle-label"><input type="checkbox" id="toggle-mirage" checked onchange="updateSettings()"> Mirage Perception</label>
+        <label class="toggle-label"><input type="checkbox" id="toggle-smolvlm" checked onchange="updateSettings()"> SmolVLM Analysis</label>
+        <div style="margin-left:auto;display:flex;gap:8px;flex-wrap:wrap">
+          <button class="button" onclick="runTest('mirage')">Test Mirage</button>
+          <button class="button" onclick="runTest('vlm')">Test SmolVLM</button>
+          <button class="button" onclick="runTest('llm')">Test LFM</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Pipeline Stage Bar -->
+    <section class="pipeline" aria-label="Pipeline status">
+      <div class="stage-chip"><i class="dot" id="dot-cam"></i><div><div class="stage-name">01 · Camera</div><div class="stage-model">Uncropped 16:9</div></div></div><div class="arrow">→</div>
+      <div class="stage-chip"><i class="dot" id="dot-mirage"></i><div><div class="stage-name">02 · Mirage</div><div class="stage-model">Cactus Mirage SDK</div></div></div><div class="arrow">→</div>
+      <div class="stage-chip"><i class="dot" id="dot-light"></i><div><div class="stage-name">03 · Light Intel</div><div class="stage-model">OpenCV Heatmap</div></div></div><div class="arrow">→</div>
+      <div class="stage-chip"><i class="dot" id="dot-vlm"></i><div><div class="stage-name">04 · SmolVLM</div><div class="stage-model" id="model-vlm">SmolVLM-256M</div></div></div><div class="arrow">→</div>
+      <div class="stage-chip"><i class="dot" id="dot-llm"></i><div><div class="stage-name">05 · LFM Personality</div><div class="stage-model" id="model-llm">LFM-2.5-1.2B</div></div></div>
+      <div class="queue-track"><span id="queue-label">worker idle</span><span class="queue-count" id="queue-count">0 / 7</span></div>
+    </section>
+
+    <section class="grid">
+      <!-- Left Column: Camera, Mirage, Light, Events, Logs -->
+      <div class="stack">
+        <!-- Card 1 & 2: Camera & Mirage Perception (Contains 'WHAT THE ML SEES') -->
+        <article class="card">
+          <div class="card-head">
+            <div class="card-title"><span class="num">01</span> WHAT THE ML SEES · MIRAGE PERCEPTION</div>
+            <span class="tag" id="ml-status">STARTING</span>
+          </div>
+          <div class="camera">
+            <img src="/video_feed" alt="Live camera feed with Mirage bounding boxes and light markers">
+            <div class="cam-overlay" id="camera-overlay">WAITING FOR CAMERA</div>
+          </div>
+          <div class="card-body">
+            <div class="object-list" id="objects"><span class="empty">Waiting for first detection frame…</span></div>
+            <div class="stats-line" style="border-top:1px solid #1c271f;padding-top:8px">
+              <span>SCENE: <b id="scene-summary">—</b></span>
+              <span>SETTING: <b id="scene-setting">—</b></span>
+              <span>LIGHTING: <b id="scene-lighting">—</b></span>
+            </div>
+            <div class="stats-line">
+              <span>CAM LATENCY <b id="cam-latency">—</b></span>
+              <span>DROPPED <b id="cam-dropped">0</b></span>
+              <span>MIRAGE SPEED <b id="mirage-fps">—</b></span>
+              <span>PERCEPTION LATENCY <b id="ml-latency">—</b></span>
+              <span>LIGHT SCAN <b id="light-scan">—</b></span>
+            </div>
+            <div class="stats-line" id="detector-error" style="color:var(--red);display:none"></div>
+          </div>
+        </article>
+
+        <!-- Card 3: OpenCV Light Intelligence -->
+        <article class="card">
+          <div class="card-head">
+            <div class="card-title"><span class="num">03</span> LIGHT INTELLIGENCE · CONTINUOUS OPENCV</div>
+            <span class="tag" id="light-status">READY</span>
+          </div>
+          <div class="card-body">
+            <div class="stats-line" style="margin-top:0">
+              <span>OVERALL LEVEL <b id="light-level">—</b></span>
+              <span>BRIGHTNESS <b id="brightness">—</b></span>
+              <span>DARK FRAME <b id="dark-frame">—</b></span>
+              <span>SOURCES COUNT <b id="light-count">0</b></span>
+              <span>BRIGHTEST <b id="brightest-source">—</b></span>
+            </div>
+            <div class="light-sources" id="light-sources-list">
+              <span class="empty">Scanning frame for distinct light sources…</span>
+            </div>
+          </div>
+        </article>
+
+        <!-- Card: Event Queue -->
+        <article class="card">
+          <div class="card-head"><div class="card-title"><span class="num">06</span> EVENT QUEUE & STABILITY</div><span class="tag" id="queue-state">SERIAL INFERENCE</span></div>
+          <div class="events" id="events"><div class="event-row"><span class="empty">No detections queued yet.</span></div></div>
+        </article>
+
+        <!-- Card: System Log -->
+        <article class="card">
+          <div class="card-head"><div class="card-title">SYSTEM LOG</div><span class="tag">LOCAL · sprout_crash.log</span></div>
+          <div class="logs" id="logs"><div class="log-row">Waiting for runtime events.</div></div>
+        </article>
+      </div>
+
+      <!-- Right Column: SmolVLM, LFM Personality, Pipeline Inspector, Prompts -->
+      <div class="stack">
+        <!-- Card 4: SmolVLM Analysis (Contains 'WHAT THE VLM SEES') -->
+        <article class="card">
+          <div class="card-head">
+            <div class="card-title"><span class="num">02</span> WHAT THE VLM SEES & WRITES · SMOLVLM</div>
+            <span class="tag" id="vlm-status">WAITING</span>
+          </div>
+          <div class="card-body">
+            <div class="vlm-view">
+              <div class="crop-box" id="crop-box"><span class="crop-placeholder">NEXT FULL<br>VLM FRAME<br>APPEARS HERE</span></div>
+              <div class="facts" id="vlm-facts"><div class="fact"><label>Input</label><span>Waiting for a stable subject event.</span></div></div>
+            </div>
+            <div id="vlm-chips" style="margin-top:10px"></div>
+            <details class="raw"><summary>VLM RAW RESPONSE</summary><pre id="vlm-raw">No response yet.</pre></details>
+          </div>
+        </article>
+
+        <!-- Card 5: LFM Personality Output (Contains 'WHAT THE LLM WRITES') -->
+        <article class="card">
+          <div class="card-head">
+            <div class="card-title"><span class="num">04</span> WHAT THE LLM WRITES · LFM PERSONALITY</div>
+            <span class="tag" id="llm-status">WAITING</span>
+          </div>
+          <div class="card-body">
+            <div class="line-output" id="llm-line">Sprout is waiting for a stable interaction event.</div>
+            <div class="line-meta" id="line-meta"><span class="tag">NO EVENT</span></div>
+            <div class="stats-line" style="margin-top:10px">
+              <span>EMOTION <b id="llm-emotion">—</b></span>
+              <span>INTENSITY <b id="llm-intensity">—</b></span>
+              <span>STYLE <b id="llm-style">—</b></span>
+              <span>FACE EXPR <b id="llm-face">—</b></span>
+            </div>
+            <details class="raw"><summary>LLM STRUCTURED RECORD</summary><pre id="llm-raw">No response yet.</pre></details>
+          </div>
+        </article>
+
+        <!-- Card 6: Pipeline Inspector (Contains 'PIPELINE INSPECTOR') -->
+        <article class="card">
+          <div class="card-head"><div class="card-title"><span class="num">05</span> PIPELINE INSPECTOR</div><span class="tag" id="inspector-status">WAITING</span></div>
+          <div class="card-body">
+            <div class="debug-top">
+              <span class="debug-box">REQUEST <b id="debug-request-id">—</b></span>
+              <span class="debug-box">VLM <b id="debug-vlm-status">—</b></span>
+              <span class="debug-box">LLM <b id="debug-llm-status">—</b></span>
+              <span class="debug-box">TTS <b id="debug-tts-status">—</b></span>
+              <span class="debug-box">TOTAL <b id="debug-total">—</b></span>
+            </div>
+            <details class="debug-details"><summary><span>VLM image-analysis request</span><button class="button copy-button" type="button" onclick="copyJson('debug-vlm-request')">COPY JSON</button></summary><pre class="debug-json" id="debug-vlm-request">No request yet.</pre></details>
+            <details class="debug-details"><summary><span>VLM validated observations / response</span><button class="button copy-button" type="button" onclick="copyJson('debug-vlm-response')">COPY JSON</button></summary><pre class="debug-json" id="debug-vlm-response">No response yet.</pre></details>
+            <details class="debug-details"><summary><span>Structured VLM → LLM handover</span><button class="button copy-button" type="button" onclick="copyJson('debug-handover')">COPY JSON</button></summary><pre class="debug-json" id="debug-handover">No handover yet.</pre></details>
+            <details class="debug-details"><summary><span>LLM personality request</span><button class="button copy-button" type="button" onclick="copyJson('debug-llm-request')">COPY JSON</button></summary><pre class="debug-json" id="debug-llm-request">No request yet.</pre></details>
+            <details class="debug-details"><summary><span>LLM response JSON / validation</span><button class="button copy-button" type="button" onclick="copyJson('debug-llm-response')">COPY JSON</button></summary><pre class="debug-json" id="debug-llm-response">No response yet.</pre></details>
+            <div class="debug-top" style="margin-top:10px">
+              <span class="debug-box">EMOTION <b id="debug-emotion">—</b></span>
+              <span class="debug-box">SPEECH <b id="debug-speech-status">—</b></span>
+              <span class="debug-box">VLM <b id="debug-vlm-time">—</b></span>
+              <span class="debug-box">HANDOVER <b id="debug-handover-time">—</b></span>
+              <span class="debug-box">LLM <b id="debug-llm-time">—</b></span>
+              <span class="debug-box">TTS LATENCY <b id="debug-tts-time">—</b></span>
+            </div>
+            <div class="debug-speech" id="debug-speech">Final speech text will appear here.</div>
+          </div>
+        </article>
+
+        <!-- Card 7: Custom Behavior Prompts (Contains 'CUSTOM BEHAVIOR PROMPTS', 'VLM GUIDANCE', 'RESET VLM TO DEFAULT', 'no TTS') -->
+        <article class="card">
+          <div class="card-head"><div class="card-title">CUSTOM BEHAVIOR PROMPTS</div><span class="tag" id="prompt-status">LOADING</span></div>
+          <div class="card-body">
+            <div class="prompt-grid">
+              <div class="prompt-field">
+                <label for="vlm-prompt">VLM GUIDANCE · GLOBAL HEADER</label>
+                <textarea id="vlm-prompt" maxlength="5000" spellcheck="false"></textarea>
+                <div class="prompt-actions">
+                  <button class="button" id="save-vlm" onclick="saveCustomPrompt('vlm')">SAVE VLM</button>
+                  <button class="button" id="reset-vlm" onclick="resetPrompt('vlm')">RESET VLM TO DEFAULT</button>
+                </div>
+                <span class="prompt-status" id="vlm-prompt-state">Loading…</span>
+              </div>
+              <div class="prompt-field">
+                <label for="llm-prompt">LLM GUIDANCE · GLOBAL HEADER</label>
+                <textarea id="llm-prompt" maxlength="5000" spellcheck="false"></textarea>
+                <div class="prompt-actions">
+                  <button class="button" id="save-llm" onclick="saveCustomPrompt('llm')">SAVE LLM</button>
+                  <button class="button" id="reset-llm" onclick="resetPrompt('llm')">RESET LLM TO DEFAULT</button>
+                </div>
+                <span class="prompt-status" id="llm-prompt-state">Loading…</span>
+              </div>
+            </div>
+            <div class="prompt-footer">
+              <span class="prompt-status" id="prompt-message" role="status">Prompts are stored locally.</span>
+              <span class="tag">PROMPTS APPLY TO SUBSEQUENT REQUESTS · NO RESTART</span>
+            </div>
+            <p class="prompt-note">Default headers are stored separately in <code>prompts/</code>; custom overrides persist in <code>custom_prompts.yaml</code> (up to 5,000 characters per field). Reset affects only the selected stage. This project has no TTS, face-animation, candy, or physical-action adapter; generated speech and animation values are data only.</p>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <div class="footer">MODEL REQUESTS TARGET CONFIGURED LOCAL SERVERS · DASHBOARD LISTENS ON LOCALHOST ONLY</div>
+  </main>
+
+<script>
+let cameraEnabled = true, lastEventKey = null;
+const $ = id => document.getElementById(id);
+function statusClass(v){return String(v||'waiting').toLowerCase().replace(/[^a-z]/g,'')}
+function setStatus(id,v){const el=$(id);if(!el)return;el.textContent=String(v||'waiting').toUpperCase();el.className='tag '+statusClass(v)}
+function setDot(id,v){const el=$(id);if(el)el.className='dot '+statusClass(v)}
+function pretty(v){return v==null?'Not available.':JSON.stringify(v,null,2)}
+function setJson(id,v){const el=$(id);if(el)el.textContent=pretty(v)}
+async function copyJson(id){const text=$(id).textContent;try{await navigator.clipboard.writeText(text)}catch(e){const temp=document.createElement('textarea');temp.value=text;document.body.append(temp);temp.select();document.execCommand('copy');temp.remove()}}
+
+function renderObjects(detections){
+  const host=$('objects');
+  host.replaceChildren();
+  if(!detections||!detections.length){
+    const e=document.createElement('span');e.className='empty';
+    e.textContent='No person, potted plant or scene objects detected.';
+    host.append(e);return;
+  }
+  for(const det of detections){
+    const badge=document.createElement('span');
+    badge.className='object '+(det.class_id===0?'human':det.class_id===58?'plant':'');
+    const conf=typeof det.confidence==='number'?det.confidence:Number(det.confidence||0);
+    badge.textContent=`${det.label||'object'} · ${(conf*100).toFixed(0)}%`;
+    host.append(badge);
+  }
+}
+
+function renderLightSources(light){
+  const host=$('light-sources-list');
+  host.replaceChildren();
+  const sources=light.sources||[];
+  if(!sources.length){
+    const e=document.createElement('span');e.className='empty';
+    e.textContent='No bright light sources detected.';
+    host.append(e);return;
+  }
+  for(const src of sources){
+    const card=document.createElement('div');
+    card.className='light-card '+(src.id===light.brightest?'brightest':'');
+    card.innerHTML=`<div><b>${src.id}</b> ${src.id===light.brightest?'★ BRIGHTEST':''}</div>`+
+                   `<div>Pos: (${src.center_x.toFixed(2)}, ${src.center_y.toFixed(2)})</div>`+
+                   `<div>Intensity: ${(src.intensity*100).toFixed(0)}%</div>`;
+    host.append(card);
+  }
+}
+
+function renderFacts(vlm){
+  const host=$('vlm-facts');
+  const chips=$('vlm-chips');
+  host.replaceChildren();
+  chips.replaceChildren();
+  if(!vlm){
+    const row=document.createElement('div');row.className='fact';
+    row.innerHTML='<label>Input</label><span>Waiting for a stable subject event.</span>';
+    host.append(row);return;
+  }
+  const add=(label,val)=>{
+    if(val==null||val===''||(Array.isArray(val)&&!val.length))return;
+    const row=document.createElement('div');row.className='fact';
+    const l=document.createElement('label');l.textContent=label;
+    const s=document.createElement('span');s.textContent=typeof val==='string'?val:JSON.stringify(val);
+    row.append(l,s);host.append(row);
+  };
+  add('Scene',vlm.scene_summary);
+  add('Confidence',vlm.analysis_confidence);
+  add('Interaction',vlm.recommended_interaction);
+  for(const s of (vlm.subjects||[])){
+    add(`${s.id} · ${s.type}`,s.visible_attributes);
+    if(s.apparent_condition)add(`${s.id} condition`,s.apparent_condition);
+    for(const r of (s.roast_material||[])){
+      const c=document.createElement('span');c.className='chip roast';c.textContent='🔥 '+r;chips.append(c);
+    }
+    for(const p of (s.compliment_material||[])){
+      const c=document.createElement('span');c.className='chip compliment';c.textContent='🌿 '+p;chips.append(c);
+    }
+    if(s.uncertainties&&s.uncertainties.length)add(`${s.id} uncertainty`,s.uncertainties);
+  }
+}
+
+function renderEvents(history){
+  const host=$('events');host.replaceChildren();
+  if(!history||!history.length){
+    const row=document.createElement('div');row.className='event-row';row.textContent='No detections queued yet.';host.append(row);return;
+  }
+  for(const ev of history.slice(0,10)){
+    const row=document.createElement('div');row.className='event-row';
+    const tCell=document.createElement('span');tCell.className='event-time';tCell.textContent=ev.detected_at?.slice(11,19)||'--:--:--';
+    const trCell=document.createElement('span');trCell.className='event-trigger';trCell.textContent=ev.trigger||'event';
+    const txCell=document.createElement('span');txCell.className='event-text';txCell.textContent=ev.llm?.speech_text||ev.llm?.line||ev.error||ev.status||'queued';
+    row.append(tCell,trCell,txCell);host.append(row);
+  }
+}
+
+function renderLogs(logs){
+  const host=$('logs');host.replaceChildren();
+  for(const entry of (logs||[]).slice(0,20)){
+    const row=document.createElement('div');row.className='log-row';row.textContent=entry;host.append(row);
+  }
+  if(!logs||!logs.length)host.textContent='Waiting for runtime events.';
+}
+
+function renderInspector(event){
+  const d=event?.pipeline_debug;
+  if(!event||!d){setStatus('inspector-status','waiting');return;}
+  setStatus('inspector-status',event.status||'processing');
+  $('debug-request-id').textContent=d.request_id||event.request_id||'—';
+  $('debug-vlm-status').textContent=d.vlm_validation_status||'—';
+  $('debug-llm-status').textContent=d.llm_validation_status||'—';
+  $('debug-tts-status').textContent=d.tts_status||'not_configured';
+  const t=d.timing_seconds||event.timing_seconds||{};
+  $('debug-total').textContent=t.total==null?'—':Number(t.total).toFixed(3)+' s';
+  setJson('debug-vlm-request',d.vlm_request);
+  setJson('debug-vlm-response',{raw_text:d.vlm_response,validated_observations:d.vlm_observations,validation_status:d.vlm_validation_status,error:d.vlm_validation_error});
+  setJson('debug-handover',d.handover_payload);
+  setJson('debug-llm-request',d.llm_request);
+  setJson('debug-llm-response',{response:d.llm_response,validation_status:d.llm_validation_status,error:d.llm_validation_error});
+  $('debug-emotion').textContent=d.emotion||'—';
+  $('debug-speech-status').textContent=d.final_speech_text?'TEXT ONLY':'NO SPEECH';
+  $('debug-vlm-time').textContent=t.vlm==null?'—':Number(t.vlm).toFixed(3)+' s';
+  $('debug-handover-time').textContent=t.handover==null?'—':Number(t.handover).toFixed(3)+' s';
+  $('debug-llm-time').textContent=t.llm==null?'—':Number(t.llm).toFixed(3)+' s';
+  $('debug-tts-time').textContent=(d.tts_status||'not_configured')==='not_configured'?'N/A':(t.tts==null?'—':Number(t.tts).toFixed(3)+' s');
+  $('debug-speech').textContent=d.final_speech_text||'No final speech text was generated.';
+}
+
+function update(s){
+  $('clock').textContent=new Date().toLocaleTimeString();
+  const cam=s.camera||{},mir=s.mirage||{},light=s.light||{},q=s.queue||{},sys=s.system||{},stages=s.stages||{};
+  const live=Boolean(s.running);
+  $('system-status').textContent=live?'RUNNING':'STOPPED';
+  $('system-dot').className='dot '+(cam.status==='error'?'error':'ready');
+  $('cpu-pill').textContent=`CPU ${sys.cpu_percent||0}%`;
+
+  // Top metrics
+  $('metric-camera').textContent=String(cam.status||'unknown').toUpperCase();
+  $('metric-mirage').innerHTML=`${Number(mir.fps||0).toFixed(1)} <small>fps</small>`;
+  $('metric-light').innerHTML=`${Number(light.fps||0).toFixed(1)} <small>fps</small>`;
+  $('metric-queue').innerHTML=`${q.depth||0} <small>/ ${q.capacity||7} queued</small>`;
+  $('metric-system').innerHTML=`${sys.cpu_percent||0}% <small>/ ${sys.ram_percent||0}% (${sys.rss_mb||0}MB)</small>`;
+
+  // Stage bar
+  setDot('dot-cam',cam.status);
+  setDot('dot-mirage',mir.status);
+  setDot('dot-light',light.status);
+  setDot('dot-vlm',stages.vlm?.status);
+  setDot('dot-llm',stages.llm?.status);
+  $('queue-count').textContent=`${q.depth||0} / ${q.capacity||7}`;
+  $('queue-label').textContent=q.active?`processing ${q.active_trigger||'job'}`:'worker idle';
+  $('queue-state').textContent=q.active?'INFERENCE BUSY':`${q.accepted||0} ACCEPTED · ${q.dropped||0} COALESCED`;
+
+  // Camera & Mirage details
+  $('camera-toggle').textContent=cameraEnabled?'PAUSE CAMERA':'RESUME CAMERA';
+  $('camera-toggle').className='button '+(cameraEnabled?'pause':'');
+  $('camera-overlay').textContent=cam.status==='ready'?`CAM ${cam.index} · ${Number(cam.fps||0).toFixed(1)} FPS · ${cam.resolution||'640x480'}`:String(cam.error||cam.status||'WAITING').toUpperCase();
+  setStatus('ml-status',mir.status||s.ml?.status);
+  renderObjects(mir.detections||s.ml?.detections);
+  $('scene-summary').textContent=mir.scene_summary||'—';
+  $('scene-setting').textContent=mir.scene_setting||'—';
+  $('scene-lighting').textContent=mir.scene_lighting||'—';
+  $('cam-latency').textContent=`${Number(cam.latency_ms||0).toFixed(1)} ms`;
+  $('cam-dropped').textContent=cam.dropped_frames||0;
+  $('mirage-fps').textContent=`${Number(mir.fps||0).toFixed(1)} fps`;
+  $('ml-latency').textContent=`${Number(mir.latency_ms||0).toFixed(1)} ms`;
+  $('light-scan').textContent=`every ${Number(s.ml?.light_scan_interval_seconds||20)}s`;
+
+  // Light intelligence details
+  setStatus('light-status',light.status);
+  $('light-level').textContent=`${(Number(light.overall_light_level||0)*100).toFixed(0)}%`;
+  $('brightness').textContent=`${(Number(s.ml?.mean_brightness||0)).toFixed(0)} / 255`;
+  $('dark-frame').textContent=s.ml?.is_dark?'YES':'NO';
+  $('light-count').textContent=(light.sources||[]).length;
+  $('brightest-source').textContent=light.brightest||'none';
+  renderLightSources(light);
+
+  // VLM & LLM stage models
+  for(const stage of ['vlm','llm']){
+    const value=stages[stage]||{};
+    setStatus(stage+'-status',value.status);
+    const mEl=$('model-'+stage);if(mEl)mEl.textContent=value.model||stage.toUpperCase();
+  }
+
+  // Last event rendering
+  const ev=s.last_event;
+  const evKey=(ev?.id||'')+'_'+(ev?.request_id||'')+'_'+(ev?.status||'')+'_'+(ev?.llm?.speech_text||'');
+  if(ev&&evKey!==lastEventKey){
+    lastEventKey=evKey;
+    if(ev.vlm_input_image){
+      const img=document.createElement('img');img.src=ev.vlm_input_image;img.alt='VLM input frame';
+      $('crop-box').replaceChildren(img);
+    }
+    renderFacts(ev.vlm);
+    $('vlm-raw').textContent=ev.vlm?.raw_text||JSON.stringify(ev.vlm,null,2)||ev.error||'No VLM response.';
+    $('llm-line').textContent=ev.llm?.speech_text||ev.llm?.line||ev.error||'No speech text returned.';
+    $('llm-raw').textContent=ev.llm?JSON.stringify(ev.llm,null,2):(ev.error||'LLM was not called.');
+    $('llm-emotion').textContent=ev.llm?.emotion||'neutral';
+    $('llm-intensity').textContent=ev.llm?.intensity!=null?ev.llm.intensity:'—';
+    $('llm-style').textContent=ev.llm?.voice_delivery?.style||'—';
+    $('llm-face').textContent=ev.llm?.face_animation?.expression||'—';
+
+    const meta=$('line-meta');meta.replaceChildren();
+    for(const val of [ev.trigger,ev.llm?.interaction_type||ev.status,ev.llm?.emotion?`emotion ${ev.llm.emotion}`:null,ev.request_id?`id ${ev.request_id}`:null,ev.timing_seconds?.total!=null?`${Number(ev.timing_seconds.total).toFixed(2)}s total`:null,ev.error?'ERROR':null].filter(Boolean)){
+      const tag=document.createElement('span');tag.className='tag'+(ev.error?' error':'');tag.textContent=val;meta.append(tag);
+    }
+    renderInspector(ev);
+  }
+
+  renderEvents(s.history);
+  renderLogs(s.logs);
+}
+
+async function poll(){
+  try{
+    const res=await fetch('/api/state',{cache:'no-store'});
+    if(!res.ok)throw new Error('API '+res.status);
+    update(await res.json());
+  }catch(e){
+    $('system-status').textContent='DISCONNECTED';
+    $('system-dot').className='dot error';
+  }
+}
+
+async function updateSettings(){
+  const payload={
+    mirage_fps:parseFloat($('slider-mirage-fps').value),
+    light_fps:parseFloat($('slider-light-fps').value),
+    stability_seconds:parseFloat($('slider-stability').value),
+    cooldown_seconds:parseFloat($('slider-cooldown').value),
+    heatmap_enabled:$('toggle-heatmap').checked,
+    mirage_enabled:$('toggle-mirage').checked,
+    smolvlm_enabled:$('toggle-smolvlm').checked,
+  };
+  $('settings-status').textContent='SAVING…';
+  try{
+    const res=await fetch('/api/settings',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+    if(res.ok)$('settings-status').textContent='SAVED';
+  }catch(e){
+    $('settings-status').textContent='ERROR';
+  }
+}
+
+async function triggerManualAnalyze(){
+  const btn=$('manual-analyze-btn');
+  btn.disabled=true;btn.textContent='⚡ ENQUEUING…';
+  try{
+    await fetch('/api/manual_analyze',{method:'POST'});
+    btn.textContent='✓ ENQUEUED!';
+    setTimeout(()=>{btn.disabled=false;btn.textContent='⚡ ANALYZE CURRENT FRAME NOW';},1500);
+  }catch(e){
+    btn.disabled=false;btn.textContent='ERROR';
+  }
+}
+
+async function runTest(target){
+  $('settings-status').textContent=`RUNNING ${target.toUpperCase()} TEST…`;
+  try{
+    const res=await fetch(`/api/test/${target}`,{method:'POST'});
+    const data=await res.json();
+    if(data.ok){
+      $('settings-status').textContent=`${target.toUpperCase()} TEST PASSED (${data.duration_seconds}s)`;
+    }else{
+      $('settings-status').textContent=`${target.toUpperCase()} TEST FAILED: ${data.error}`;
+    }
+  }catch(e){
+    $('settings-status').textContent=`TEST ERROR: ${e.message}`;
+  }
+}
+
+function promptCustomized(stage,data){
+  const custom=Boolean(data.customized?.[stage]);
+  $(stage+'-prompt-state').textContent=custom?'CUSTOM OVERRIDE ACTIVE':'DEFAULT PROMPT ACTIVE';
+}
+function applyPrompts(data){
+  for(const stage of ['vlm','llm']){
+    if($(stage+'-prompt')!==document.activeElement||!$(stage+'-prompt').dataset.dirty)$(stage+'-prompt').value=data[stage]||'';
+    promptCustomized(stage,data);
+  }
+  setStatus('prompt-status','ready');
+}
+async function loadCustomPrompts(){
+  try{
+    const res=await fetch('/api/prompts',{cache:'no-store'});
+    const data=await res.json();
+    if(!res.ok)throw new Error(data.error||'Could not load prompts');
+    for(const stage of ['vlm','llm']){
+      $(stage+'-prompt').value=data[stage]||'';
+      $(stage+'-prompt').dataset.dirty='';
+      promptCustomized(stage,data);
+      $(stage+'-prompt').oninput=()=>{$(stage+'-prompt').dataset.dirty='1';};
+    }
+    setStatus('prompt-status','ready');
+    $('prompt-message').textContent=`Defaults loaded · ${data.max_chars} character limit per field.`;
+  }catch(e){
+    setStatus('prompt-status','error');
+    $('prompt-message').textContent=e.message;
+  }
+}
+async function saveCustomPrompt(stage){
+  const btn=$('save-'+stage);btn.disabled=true;$('prompt-message').textContent=`Saving ${stage.toUpperCase()} prompt…`;
+  try{
+    const res=await fetch('/api/prompts',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({[stage]:$(stage+'-prompt').value})});
+    const data=await res.json();
+    if(!res.ok||!data.ok)throw new Error(data.error||'Could not save');
+    $(stage+'-prompt').value=data.prompts[stage];
+    $(stage+'-prompt').dataset.dirty='';
+    applyPrompts(data);
+    $('prompt-message').textContent=`${stage.toUpperCase()} saved · applies to subsequent requests.`;
+  }catch(e){
+    setStatus('prompt-status','error');$('prompt-message').textContent=e.message;
+  }finally{btn.disabled=false;}
+}
+async function resetPrompt(stage){
+  const btn=$('reset-'+stage);btn.disabled=true;$('prompt-message').textContent=`Resetting ${stage.toUpperCase()} prompt…`;
+  try{
+    const res=await fetch('/api/prompts/reset',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({stage})});
+    const data=await res.json();
+    if(!res.ok||!data.ok)throw new Error(data.error||'Could not reset');
+    for(const k of ['vlm','llm']){$(k+'-prompt').value=data.prompts[k]||'';$(k+'-prompt').dataset.dirty='';}
+    applyPrompts(data);
+    $('prompt-message').textContent=`${stage.toUpperCase()} restored to default; other stage override preserved.`;
+  }catch(e){
+    setStatus('prompt-status','error');$('prompt-message').textContent=e.message;
+  }finally{btn.disabled=false;}
+}
+async function toggleCamera(){
+  cameraEnabled=!cameraEnabled;
+  try{await fetch('/api/camera',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({enabled:cameraEnabled})});}
+  catch(e){cameraEnabled=!cameraEnabled;}
+  poll();
+}
+
+setInterval(poll,700);poll();loadCustomPrompts();
+</script>
+</body>
+</html>

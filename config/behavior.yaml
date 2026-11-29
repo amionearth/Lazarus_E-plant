@@ -1,0 +1,45 @@
+# SPROUT Behavior Engine & Autonomous Life Configuration
+
+safety:
+  start_disarmed: true
+  watchdog_timeout_ms: 1200
+  telemetry_stale_seconds: 1.0
+  obstacle_stop_distance_cm: 20.0
+
+mission:
+  autonomous_enabled: false
+  environment_mode: "AUTO"        # AUTO, force_on (Day), force_off (Night)
+  water_mode: "AUTO"              # AUTO, FORCE_DRY, FORCE_WET
+  sun_dwell_seconds: 5.0
+  sun_decay_seconds: 120.0
+  wander_speed: 160
+  turn_speed: 180
+  approach_stop_distance_cm: 35.0
+  begging_repeat_interval_seconds: 20.0
+
+sensors:
+  moisture_dry_raw: 2800
+  moisture_wet_raw: 1400
+  water_low_pct: 30.0
+  water_ok_pct: 40.0
+  light_threshold: 0.60
+  ldr_swap_left_right: false
+
+judging:
+  enabled: true
+  body_humor: true
+  roast_intensity: 2              # 1 to 3
+  subject_stability_seconds: 1.0
+  subject_cooldown_seconds: 30.0
+  human_fast_greeting: true
+
+loneliness:
+  enabled: true
+  lonely_after_seconds: 30.0
+  repeat_interval_seconds: 45.0
+
+uniqueness:
+  difflib_ratio_max: 0.60
+  word_trigram_jaccard_max: 0.30
+  max_regenerations: 2
+  dialogue_history_size: 20

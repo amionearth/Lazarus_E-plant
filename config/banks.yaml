@@ -1,0 +1,43 @@
+angles:
+  - nature-documentary narrator
+  - jealous ex
+  - disappointed teacher
+  - food critic
+  - overdramatic soap opera
+  - tiny conspiracy theorist
+  - sports commentator
+  - gossiping neighbour
+constraints:
+  - don't start with "Oh" or "Well"
+  - include one food comparison
+  - end with a question
+  - use exactly one metaphor
+  - mention what they are holding or the pot
+  - whisper-style short sentences
+fallback_lines:
+  plant_healthy:
+    - "Those leaves look wonderfully lively; even the basil is taking notes."
+    - "What a bright little canopy; your plant is thriving like a tiny jungle star."
+    - "Those crisp green leaves deserve a standing ovation from the salad bowl."
+    - "Your plant looks splendid today, like a fresh garden postcard."
+  plant_needs_care:
+    - "That leaf is drooping like a sleepy noodle; a little water may perk it up."
+    - "Those leaves are doing a dramatic flop; the green diva could use some care."
+    - "This plant is practicing its wilted-lettuce impression; let's check its water and light."
+    - "A tiny drink and a brighter spot might help this leafy slacker stage a comeback."
+  plant_seen:
+    - "A charming little green neighbor; I hope its pot has a sunny spot."
+    - "Your leafy friend has a quiet charm, like a tiny garden story."
+    - "That plant brings a pleasant splash of green to the room."
+    - "A lovely bit of greenery; even the salad bowl looks impressed."
+  human_seen:
+    - "Here's a candy for being you."
+  sun_found:
+    - "I just met that little light and already feel like a sun-kissed fern."
+    - "A bulb, my tiny indoor sun; my leaves are throwing a welcome party."
+    - "That flashlight beam is a pocket sunrise, and I am completely starstruck."
+    - "A bright beam! I have found my new favorite breakfast nook."
+    - "The light found me; tell the shade I am busy glowing."
+    - "I would hug that sunny patch, but my leaves are already waving."
+    - "A tiny torch, a giant joy; even my roots feel like dancing."
+    - "This flash of light has me grinning like a sunflower at brunch."

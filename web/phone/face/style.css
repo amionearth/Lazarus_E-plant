@@ -1,0 +1,448 @@
+/* ==========================================================================
+   SPROUT — Character Face & Rover Display Stylesheet
+   Target: Full-screen iPhone 11 (828x1792px physical / 414x896 CSS viewport)
+   ========================================================================== */
+
+:root {
+  --bg-cream: #FBF6E8;
+  --bg-cream-vignette: #F5ECD6;
+  --panel-bg: rgba(255, 253, 247, 0.94);
+  --panel-border: rgba(103, 190, 155, 0.35);
+  --text-primary: #2D4D3C;
+  --text-secondary: #5C7F6D;
+  --accent-mint: #59B892;
+  --accent-mint-dark: #46735B;
+  --accent-coral: #F4897B;
+  --transition-ui: 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+html, body {
+  width: 100%;
+  height: 100%;
+  height: 100dvh;
+  overflow: hidden;
+  background-color: var(--bg-cream);
+  background-image: radial-gradient(circle at 50% 48%, var(--bg-cream) 55%, var(--bg-cream-vignette) 100%);
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Rounded", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  color: var(--text-primary);
+  touch-action: manipulation;
+}
+
+/* Main Full-Screen Stage */
+#sprout-stage {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: env(safe-area-inset-top, 12px) env(safe-area-inset-right, 12px) env(safe-area-inset-bottom, 12px) env(safe-area-inset-left, 12px);
+  overflow: hidden;
+}
+
+/* Responsive Character Sizing: Occupies most of screen cleanly in Portrait & Landscape
+   The viewBox (118 48 364 404) is cropped tight around Sprout, so the character fills
+   roughly 75% of the viewport width on a phone instead of floating in a sea of cream. */
+#character-container {
+  width: min(94vw, calc(84vh * 0.901));
+  aspect-ratio: 364 / 404;
+  height: auto;
+  max-width: 780px;
+  max-height: 780px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  will-change: transform;
+  cursor: pointer;
+}
+
+#sprout-svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  display: block;
+}
+
+/* Landscape Optimization for iPhone 11 Rover Mount */
+@media (orientation: landscape) {
+  #character-container {
+    width: min(72vw, calc(90vh * 0.901));
+  }
+}
+
+/* Subtle Secret Corner Trigger (Long-press or double-tap top-right corner on iOS) */
+#dev-corner-trigger {
+  position: fixed;
+  top: env(safe-area-inset-top, 0px);
+  right: env(safe-area-inset-right, 0px);
+  width: 56px;
+  height: 56px;
+  z-index: 900;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  opacity: 0;
+}
+
+/* ==========================================================================
+   SMOOTH CROSSFADES
+   Every discrete visual switch - eye mode, brow shape, mouth curve, particle
+   effect, eye sparkle - dissolves instead of popping. SVG path geometry cannot
+   be interpolated by CSS, so the engine hands the OUTGOING shape to a "ghost"
+   layer (#mouth-line-ghost / #eyebrows-ghost) and fades it out while the new
+   shape fades in. Everything else crossfades on opacity alone.
+
+   Only elements whose opacity is toggled (not continuously re-written every
+   frame) are listed, so the transition never fights the 60fps render loop.
+   ========================================================================== */
+#eye-left-open, #eye-right-open,
+#eye-left-closed, #eye-right-closed,
+#eye-left-heart, #eye-right-heart,
+#eye-left-arc-happy, #eye-right-arc-happy,
+#eye-left-arc-sleep, #eye-right-arc-sleep,
+#eye-left-arc-squeeze, #eye-right-arc-squeeze,
+#eye-left-hl-sub, #eye-right-hl-sub,
+#eyebrows-group, #eyebrows-ghost,
+#mouth-line, #mouth-line-ghost,
+#mouth-open-group, #mouth-blep,
+#fx-tears, #fx-sweat, #fx-zzz, #fx-hearts, #fx-sparkles, #fx-question, #fx-anger {
+  transition: opacity 240ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* ==========================================================================
+   DEVELOPER TESTING PANEL (Hidden by default; toggled via 'D' / '~' or 3-finger/corner tap)
+   ========================================================================== */
+
+#dev-panel {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  max-height: 62dvh;
+  background: var(--panel-bg);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-top: 1.5px solid var(--panel-border);
+  border-radius: 22px 22px 0 0;
+  box-shadow: 0 -10px 35px rgba(45, 77, 60, 0.14);
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  transform: translateY(0);
+  opacity: 1;
+  transition: transform var(--transition-ui), opacity var(--transition-ui), visibility var(--transition-ui);
+  padding-bottom: env(safe-area-inset-bottom, 12px);
+}
+
+#dev-panel.hidden {
+  transform: translateY(105%);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+/* Desktop / Landscape Side Drawer Layout */
+@media (min-width: 768px) {
+  #dev-panel {
+    top: 16px;
+    bottom: 16px;
+    left: auto;
+    right: 16px;
+    width: 390px;
+    max-height: calc(100dvh - 32px);
+    border-radius: 20px;
+    border: 1.5px solid var(--panel-border);
+    box-shadow: 0 12px 40px rgba(45, 77, 60, 0.16);
+  }
+
+  #dev-panel.hidden {
+    transform: translateX(110%);
+  }
+}
+
+.dev-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 16px 10px;
+  border-bottom: 1px solid rgba(103, 190, 155, 0.22);
+  flex-shrink: 0;
+}
+
+.dev-title-group {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.dev-title {
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  color: var(--accent-mint-dark);
+}
+
+.dev-status {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.dev-status span {
+  color: var(--accent-mint-dark);
+  font-weight: 700;
+}
+
+.dev-close-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 1px solid var(--panel-border);
+  background: #FFFFFF;
+  color: var(--accent-mint-dark);
+  font-size: 16px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.dev-close-btn:active {
+  transform: scale(0.92);
+}
+
+/* Tabs inside Dev Panel */
+.dev-tabs {
+  display: flex;
+  gap: 6px;
+  padding: 8px 16px;
+  border-bottom: 1px solid rgba(103, 190, 155, 0.18);
+  flex-shrink: 0;
+}
+
+.dev-tab {
+  flex: 1;
+  padding: 7px 10px;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  background: rgba(168, 240, 209, 0.28);
+  color: var(--accent-mint-dark);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.dev-tab.active {
+  background: var(--accent-mint-dark);
+  color: #FFFFFF;
+}
+
+/* Scrollable Content Area */
+.dev-body {
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding: 12px 16px 20px;
+  flex: 1;
+}
+
+.dev-tab-content {
+  display: none;
+}
+
+.dev-tab-content.active {
+  display: block;
+}
+
+.dev-section-label {
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-secondary);
+  margin: 12px 0 8px;
+}
+
+.dev-section-label:first-child {
+  margin-top: 0;
+}
+
+/* Emotion Grid */
+.emotion-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 7px;
+}
+
+.emo-btn {
+  padding: 9px 6px;
+  border-radius: 11px;
+  border: 1.5px solid rgba(103, 190, 155, 0.35);
+  background: #FFFFFF;
+  color: var(--text-primary);
+  font-size: 12px;
+  font-weight: 700;
+  text-align: center;
+  cursor: pointer;
+  transition: transform 0.1s ease, background 0.15s ease, border-color 0.15s ease;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.emo-btn:active {
+  transform: scale(0.95);
+}
+
+.emo-btn.active {
+  background: #A8F0D1;
+  border-color: var(--accent-mint-dark);
+  color: #1F3B2C;
+  box-shadow: 0 2px 8px rgba(70, 115, 91, 0.18);
+}
+
+/* Action Trigger Buttons */
+.action-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+}
+
+.act-btn {
+  padding: 10px 10px;
+  border-radius: 11px;
+  border: 1.5px solid rgba(70, 115, 91, 0.25);
+  background: #F4FBF7;
+  color: var(--accent-mint-dark);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.1s ease, background 0.15s ease;
+}
+
+.act-btn:active {
+  transform: scale(0.95);
+}
+
+.act-btn.primary {
+  background: var(--accent-mint-dark);
+  color: #FFFFFF;
+  border-color: var(--accent-mint-dark);
+}
+
+.act-btn.speaking-active {
+  background: var(--accent-coral);
+  color: #FFFFFF;
+  border-color: #D96B5D;
+}
+
+.act-btn.danger {
+  background: #FFF3F1;
+  color: #B84A3D;
+  border-color: rgba(244, 137, 123, 0.5);
+}
+
+/* Parameter Sliders */
+.slider-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.slider-item {
+  background: #FFFFFF;
+  border: 1px solid rgba(103, 190, 155, 0.28);
+  border-radius: 11px;
+  padding: 8px 11px;
+}
+
+.slider-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 5px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.slider-val {
+  font-variant-numeric: tabular-nums;
+  color: var(--accent-mint);
+  font-weight: 800;
+}
+
+input[type="range"] {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 6px;
+  border-radius: 4px;
+  background: #E2F3EC;
+  outline: none;
+}
+
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--accent-mint-dark);
+  border: 2.5px solid #FFFFFF;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.22);
+  cursor: pointer;
+}
+
+/* Preset & WebSocket Controls */
+.preset-row {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.ws-input {
+  width: 100%;
+  padding: 9px 11px;
+  border-radius: 10px;
+  border: 1.5px solid rgba(103, 190, 155, 0.4);
+  background: #FFFFFF;
+  color: var(--text-primary);
+  font-size: 12.5px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  margin-bottom: 8px;
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+/* Reduced Motion Accessibility */
+@media (prefers-reduced-motion: reduce) {
+  #dev-panel {
+    transition: none;
+  }
+  /* Keep the expression readable, but drop the dissolve time. */
+  #eye-left-open, #eye-right-open,
+  #eye-left-closed, #eye-right-closed,
+  #eye-left-heart, #eye-right-heart,
+  #eye-left-arc-happy, #eye-right-arc-happy,
+  #eye-left-arc-sleep, #eye-right-arc-sleep,
+  #eye-left-arc-squeeze, #eye-right-arc-squeeze,
+  #eye-left-hl-sub, #eye-right-hl-sub,
+  #eyebrows-group, #eyebrows-ghost,
+  #mouth-line, #mouth-line-ghost,
+  #mouth-open-group, #mouth-blep,
+  #fx-tears, #fx-sweat, #fx-zzz, #fx-hearts, #fx-sparkles, #fx-question, #fx-anger {
+    transition-duration: 90ms;
+  }
+}
