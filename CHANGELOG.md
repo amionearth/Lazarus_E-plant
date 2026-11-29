@@ -13,7 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Binary Media WebSockets:** Combined JPEG camera frames (`0x01`) and 16 kHz mono Int16 PCM audio (`0x02`) streaming.
 - **Mission Dashboard:** Complete 8-tab laptop operator console for Mission, Phone, Vision, Voice, Rover, Face, Brain, and System diagnostics.
 - **Simulation Environment:** Virtual rover pose, 2D obstacle arena, draggable sun lamp, and simulated LDR/sonar/moisture physics.
-- **Firmware Modernization:** ESP32-S Arduino sketch with Wi-Fi Station (STA) mode, SoftAP fallback, 1200ms motor command watchdog, `/info` metadata, and complete removal of PIR sensor.
+- **Firmware Modernization:** ESP32-S Arduino sketch with Wi-Fi Station (STA) client mode on the laptop's Wi-Fi, 1200ms motor command watchdog, `/info` metadata, and complete removal of PIR sensor. The rover does not host an access point.
 - **Deterministic Behavior Engine:** Hysteresis-backed moisture triggers, sun-seeking with 5s dwell timer, lonely monologues, and visual human/plant judging.
 - **Voice System:** Pluggable `PhoneAudioSource` and `LaptopMicSource`, custom openWakeWord `KIWI` detector, Silero VAD, Whistle STT, and Piper TTS.
 - **Full CLI:** `run`, `sim`, `doctor`, `models`, `bench`, and `test` subcommands.

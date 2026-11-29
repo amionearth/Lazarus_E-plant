@@ -48,7 +48,7 @@
 ## 6. Demo
 
 - **Demo video link (if available):** *add link here*
-- **Photos / screenshots:** Add them to the `media/` folder.
+- **Photos / screenshots:** [videos and photo](https://github.com/amionearth/Lazarus_E-plant/tree/main/media)
 - **Circuit diagram / CAD / block diagram:** Add files to the `hardware/` folder.
 
 ## 7. Challenges and future improvements

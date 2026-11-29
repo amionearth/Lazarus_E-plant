@@ -19,7 +19,7 @@ class EspRoverClient:
 
     def __init__(
         self,
-        base_url: str = "http://192.168.4.1",
+        base_url: str = "http://sprout-rover.local",
         poll_rate_hz: float = 8.0,
         refresh_rate_hz: float = 5.0,
         timeout_seconds: float = 1.0,

@@ -1,5 +1,11 @@
 # SPROUT Architecture & Integration Changes
 
+## Shared Wi-Fi Rover Connection (2026-11-29)
+- ESP32 firmware now joins the same 2.4 GHz Wi-Fi network as the laptop in STA mode only. Removed the standalone SoftAP fallback and its credentials.
+- Firmware waits and retries until the configured network is available; it never starts the rover HTTP API on a private hotspot.
+- Changed rover host defaults to `sprout-rover.local`, with DHCP IP configuration available when the router does not support mDNS.
+- Updated setup, architecture, and operator documentation to require the laptop and rover to share the same local Wi-Fi network.
+
 ## Phone Head and Media Reverification (2026-11-29)
 - Request camera and microphone permission synchronously from the initial user tap before awaiting AudioContext setup, preserving Safari's transient user activation; keep the start overlay available after failures so the user can retry.
 - Restore the face petting gesture on pointer release so taps trigger the original rig's poke, blush, blink, and bounce behavior even when the developer panel is omitted.

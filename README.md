@@ -33,7 +33,7 @@ Open the printed laptop dashboard URL and phone URL. On the phone, accept the lo
 
 ### Run with the rover
 
-Configure the ESP32 Wi-Fi credentials using `firmware/sprout_rover_firmware/secrets.example.h` as a guide, upload the firmware, then start the laptop server:
+Connect the laptop to a 2.4 GHz Wi-Fi network. Put that same network's SSID and password in `firmware/sprout_rover_firmware/secrets.example.h`, upload the firmware, then start the laptop server. The ESP32 joins as a client and does not create its own hotspot:
 
 ```powershell
 python -m sprout run

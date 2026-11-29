@@ -49,7 +49,7 @@ HC-SR04 ECHO (5V) ---> [ 1.0 kΩ ] ---> ESP32 GPIO 14 (3.3V)
 ## 4. Firmware Flashing Instructions
 
 1. Open `firmware/sprout_rover_firmware/sprout_rover_firmware.ino` in Arduino IDE.
-2. Copy `firmware/sprout_rover_firmware/secrets.example.h` to `secrets.h` and configure your local Wi-Fi SSID and password:
+2. Connect the laptop to the Wi-Fi network you want the robot to use. The ESP32 supports 2.4 GHz Wi-Fi, so make sure this network exposes a 2.4 GHz band. Copy `firmware/sprout_rover_firmware/secrets.example.h` to `secrets.h` and enter that same network's exact SSID and password:
    ```c
    #define WIFI_SSID "Your_Home_WiFi"
    #define WIFI_PASS "Your_WiFi_Password"
@@ -57,7 +57,5 @@ HC-SR04 ECHO (5V) ---> [ 1.0 kΩ ] ---> ESP32 GPIO 14 (3.3V)
 3. Select Board: **ESP32 Dev Module**.
 4. Set Upload Speed: **921600**, CPU Frequency: **240MHz**.
 5. Connect ESP32 via Micro-USB and click **Upload**.
-6. If the ESP32 cannot connect to your Wi-Fi within 10 seconds, it will automatically launch SoftAP:
-   - **SSID:** `ESP32-4WD-Rover`
-   - **IP:** `192.168.4.1`
-   - **Port:** `80`
+6. Open Serial Monitor at 115200 baud and wait for the ESP32 to print its DHCP IP. It joins the laptop's Wi-Fi as a client and advertises `sprout-rover.local`; it does not create a separate hotspot. If credentials are wrong or the network is unavailable, it keeps waiting and the rover HTTP API will not be reachable until it joins the network.
+7. In `config/local.yaml` or `.env`, set the rover address to `sprout-rover.local` (the default), or use the DHCP IP printed by the ESP32 if your network does not support mDNS.

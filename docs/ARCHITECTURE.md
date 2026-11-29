@@ -6,9 +6,9 @@ SPROUT is a locally executing, multimodal autonomous plant-pet rover. The system
 
 ```mermaid
 flowchart TD
-    subgraph Rover ["ESP32-S Rover Node (192.168.4.1)"]
+    subgraph Rover ["ESP32-S Rover Node (shared local Wi-Fi)"]
         Sensors["HC-SR04 Sonar\nSoil Moisture ADC\nDual LDR (A1, A2, D1, D2)"]
-        ESP_FW["Firmware Watchdog & HTTP Server\n(STA Mode + SoftAP Fallback)"]
+        ESP_FW["Firmware Watchdog & HTTP Server\n(STA client only; same Wi-Fi as laptop)"]
         Motors["L298N Dual H-Bridge\n4WD Skid-Steer Motors"]
         Sensors --> ESP_FW
         ESP_FW --> Motors

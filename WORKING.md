@@ -19,7 +19,7 @@ SPROUT divides computational responsibilities across three dedicated hardware no
 
 ```mermaid
 flowchart TD
-    subgraph RoverNode ["ESP32-S Rover Node (192.168.4.1)"]
+    subgraph RoverNode ["ESP32-S Rover Node (shared Wi-Fi)"]
         HCSR04["HC-SR04 Sonar (GPIO 12/14)"]
         Moist["Moisture Probe (GPIO 34)"]
         LDRs["Dual Analog LDR (GPIO 32/35)"]
@@ -98,16 +98,9 @@ flowchart TD
 
 ## 3. Network Configuration & Wi-Fi Setup
 
-The ESP32 firmware features dual-mode network connectivity:
+The laptop and ESP32 rover must join the same local 2.4 GHz Wi-Fi network. Copy `firmware/sprout_rover_firmware/secrets.example.h` to `secrets.h`, then enter the same SSID and password used to connect the laptop. The ESP32 runs in Wi-Fi station mode only; it does not host a separate access point.
 
-1. **Station Mode (Default):**
-   The rover attempts connection to your local Wi-Fi router configured in `firmware/sprout_rover_firmware/secrets.h`. Upon connecting, it advertises itself via mDNS at:
-   `http://sprout-rover.local/`
-2. **SoftAP Fallback Mode:**
-   If the configured router cannot be reached within 10 seconds, the rover automatically spawns an independent SoftAP access point:
-   - **SSID:** `ESP32-4WD-Rover`
-   - **Default Gateway IP:** `192.168.4.1`
-   - **Port:** `80`
+After joining the network, the rover advertises `http://sprout-rover.local/` through mDNS. If the router does not support mDNS, set `rover.ip` in `config/local.yaml` (or `ROVER_IP` in `.env`) to the DHCP IP printed in Serial Monitor at 115200 baud. The firmware waits for Wi-Fi and retries automatically if the network is temporarily unavailable.
 
 ### 3.1 SSL Certificate & Mobile Safari Trust
 The laptop server runs on `https://<LAN_IP>:8443`. Modern mobile browsers require granting explicit permission for self-signed certificates:

@@ -6,7 +6,7 @@ server:
   allow_remote_dashboard: true
 
 rover:
-  ip: "192.168.1.150"              # Your rover's local Wi-Fi STA IP address
+  ip: "sprout-rover.local"         # Or the DHCP IP shown in the ESP32 serial monitor
 
 voice:
   audio_source: "iphone"           # Set to "laptop" if testing without iPhone

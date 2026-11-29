@@ -158,28 +158,24 @@ void setup() {
   pinMode(TRIG_PIN, OUTPUT);
   pinMode(ECHO_PIN, INPUT);
 
-  // 1. Attempt Wi-Fi Station connection (10-second timeout)
+  // Join the same Wi-Fi network used by the laptop. The rover never creates an AP.
   WiFi.mode(WIFI_STA);
+  WiFi.setAutoReconnect(true);
   WiFi.begin(STA_SSID, STA_PASS);
   Serial.printf("[Wi-Fi] Connecting to STA: %s ", STA_SSID);
 
-  unsigned long startAttempt = millis();
-  while (WiFi.status() != WL_CONNECTED && millis() - startAttempt < 10000) {
+  unsigned long lastStatusLog = millis();
+  while (WiFi.status() != WL_CONNECTED) {
     delay(500);
-    Serial.print(".");
+    if (millis() - lastStatusLog >= 10000) {
+      Serial.printf("\n[Wi-Fi] Still waiting for %s; check SSID/password. No rover hotspot is created.\n", STA_SSID);
+      lastStatusLog = millis();
+    } else {
+      Serial.print(".");
+    }
   }
-
-  if (WiFi.status() == WL_CONNECTED) {
-    wifiMode = "STA";
-    Serial.printf("\n[Wi-Fi] Connected! IP: %s\n", WiFi.localIP().toString().c_str());
-  } else {
-    // 2. Fall back to standalone SoftAP
-    WiFi.disconnect();
-    WiFi.mode(WIFI_AP);
-    WiFi.softAP(AP_SSID, AP_PASS);
-    wifiMode = "SoftAP";
-    Serial.printf("\n[Wi-Fi] Fallback to SoftAP: %s (192.168.4.1)\n", AP_SSID);
-  }
+  wifiMode = "STA";
+  Serial.printf("\n[Wi-Fi] Connected to laptop network. Rover IP: %s\n", WiFi.localIP().toString().c_str());
 
   // Setup mDNS responder
   if (MDNS.begin("sprout-rover")) {
@@ -196,7 +192,7 @@ void setup() {
     String json = "{";
     json += "\"fw\":\"sprout-rover\",";
     json += "\"mode\":\"" + wifiMode + "\",";
-    json += "\"ip\":\"" + (wifiMode == "STA" ? WiFi.localIP().toString() : WiFi.softAPIP().toString()) + "\",";
+    json += "\"ip\":\"" + WiFi.localIP().toString() + "\",";
     json += "\"uptime_ms\":" + String(millis()) + ",";
     json += "\"watchdog_ms\":" + String(CMD_TIMEOUT_MS) + ",";
     json += "\"speed\":" + String(motorSpeed) + ",";

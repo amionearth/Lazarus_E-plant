@@ -6,7 +6,7 @@ server:
   allow_remote_dashboard: false
 
 rover:
-  ip: "192.168.4.1"
+  ip: "sprout-rover.local"
   port: 80
   timeout_seconds: 1.0
   poll_rate_hz: 8.0

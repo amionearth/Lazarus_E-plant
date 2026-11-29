@@ -68,7 +68,8 @@ def create_app(sim_mode: bool = False, config_path: Optional[Path | str] = None)
     if sim_mode:
         rover = SimRover(calibrator=calibrator)
     else:
-        esp_url = config.get("rover", {}).get("base_url", "http://192.168.4.1")
+        esp_host = config.get("rover", {}).get("ip", "sprout-rover.local")
+        esp_url = config.get("rover", {}).get("base_url", f"http://{esp_host}")
         rover = EspRoverClient(base_url=esp_url, calibrator=calibrator)
 
     async def deliver_to_phone(job: Any) -> None:
