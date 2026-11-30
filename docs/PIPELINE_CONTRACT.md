@@ -12,7 +12,7 @@ When an event triggers (person detected, plant discovered, bright light centroid
 class HandoverPayload(BaseModel):
     timestamp: float
     trigger_type: Literal["person", "plant", "light", "idle"]
-    camera_resolution: tuple[int, int]  # (1280, 720)
+    camera_resolution: tuple[int, int]  # (720, 1280), portrait 9:16 target
     
     # Cactus Mirage Detections
     subjects: list[DetectedSubject]

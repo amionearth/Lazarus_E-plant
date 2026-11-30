@@ -16,8 +16,8 @@ from sprout.vision.llm import LineWriter
 def test_phone_frame_source_to_camera_receiver():
     frame_source = PhoneFrameSource()
 
-    # Generate synthetic 1280x720 test frame
-    img = Image.new("RGB", (1280, 720), color=(100, 150, 200))
+    # Generate synthetic 720x1280 9:16 portrait test frame
+    img = Image.new("RGB", (720, 1280), color=(100, 150, 200))
     buf = io.BytesIO()
     img.save(buf, format="JPEG")
     jpeg_bytes = buf.getvalue()
@@ -25,22 +25,22 @@ def test_phone_frame_source_to_camera_receiver():
     # Feed JPEG bytes
     frame_source.feed_jpeg_bytes(jpeg_bytes)
     assert frame_source.frame_count == 1
-    assert frame_source.width == 1280
-    assert frame_source.height == 720
-    assert frame_source.get_metrics()["aspect_ratio"] == "1280:720"
+    assert frame_source.width == 720
+    assert frame_source.height == 1280
+    assert frame_source.get_metrics()["aspect_ratio"] == "720:1280"
 
     # Receiver retrieves frame
     rx = CameraReceiver(camera_source="test", width=1280, height=720)
     rgb = frame_source.pop_latest_rgb()
     assert rgb is not None
-    assert rgb.shape == (720, 1280, 3)
+    assert rgb.shape == (1280, 720, 3)
 
     rx.push_frame(rgb)
     frame, ts, seq = rx.get_latest_frame()
     assert frame is not None
-    assert frame.shape == (720, 1280, 3)
-    assert rx.actual_width == 1280
-    assert rx.actual_height == 720
+    assert frame.shape == (1280, 720, 3)
+    assert rx.actual_width == 720
+    assert rx.actual_height == 1280
 
 
 def test_light_intelligence_processing():

@@ -22,7 +22,7 @@ def test_phone_websocket_handshake_and_frames():
         }))
         ws.send_text(json.dumps({
             "type": "permissions", "camera": True, "mic": True, "audio": True,
-            "width": 1280, "height": 720
+            "width": 720, "height": 1280
         }))
 
         # 2. Phone sends ping -> expects pong
@@ -48,7 +48,8 @@ def test_phone_websocket_handshake_and_frames():
         status = client.get("/api/status").json()
         assert status["phone_permissions"]["camera"] is True
         assert status["phone_permissions"]["mic"] is True
-        assert status["phone_permissions"]["width"] == 1280
+        assert status["phone_permissions"]["width"] == 720
+        assert status["phone_permissions"]["height"] == 1280
     global_audio_source.stop()
 
 
@@ -57,13 +58,16 @@ def test_phone_page_loads_original_face_integration_and_audio_worklet():
     page = client.get("/phone")
     assert page.status_code == 200
     assert "/face/integration.js" in page.text
-    assert "/phone/audio-worklet.js" in page.text
+    assert 'src="/phone/audio-worklet.js"' not in page.text
     assert "sprout-svg" in page.text
     assert "dev-panel" not in page.text
 
     phone_js = client.get("/phone.js").text
     assert "getUserMedia({" in phone_js
-    assert 'addEventListener("pointerup"' in phone_js
+    assert 'aspectRatio: { ideal: 9 / 16 }' in phone_js
+    assert 'width: { ideal: 720 }' in phone_js
+    assert 'height: { ideal: 1280 }' in phone_js
+    assert 'addEventListener("touchend"' in phone_js
     assert "window.Sprout?.poke()" in phone_js
 
     worklet = client.get("/phone/audio-worklet.js")

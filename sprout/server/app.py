@@ -163,11 +163,11 @@ def create_app(sim_mode: bool = False, config_path: Optional[Path | str] = None)
     def get_placeholder_frame() -> bytes:
         nonlocal _placeholder_jpeg
         if _placeholder_jpeg is None:
-            canvas = np.zeros((720, 1280, 3), dtype=np.uint8)
-            cv2.rectangle(canvas, (20, 20), (1260, 700), (25, 35, 28), -1)
-            cv2.rectangle(canvas, (20, 20), (1260, 700), (45, 75, 50), 2)
-            cv2.putText(canvas, "SPROUT CAMERA FEED", (380, 330), cv2.FONT_HERSHEY_SIMPLEX, 1.5, (155, 230, 169), 2)
-            cv2.putText(canvas, f"Scan QR code or open {phone_url} on your phone", (300, 400), cv2.FONT_HERSHEY_SIMPLEX, 0.9, (142, 160, 148), 2)
+            canvas = np.zeros((1280, 720, 3), dtype=np.uint8)
+            cv2.rectangle(canvas, (20, 20), (700, 1260), (25, 35, 28), -1)
+            cv2.rectangle(canvas, (20, 20), (700, 1260), (45, 75, 50), 2)
+            cv2.putText(canvas, "SPROUT CAMERA FEED", (105, 620), cv2.FONT_HERSHEY_SIMPLEX, 0.9, (155, 230, 169), 2)
+            cv2.putText(canvas, f"Open {phone_url} on your phone", (110, 680), cv2.FONT_HERSHEY_SIMPLEX, 0.45, (142, 160, 148), 1)
             _, encoded = cv2.imencode(".jpg", canvas, [int(cv2.IMWRITE_JPEG_QUALITY), 85])
             _placeholder_jpeg = encoded.tobytes()
         return _placeholder_jpeg

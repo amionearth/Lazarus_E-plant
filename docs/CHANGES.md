@@ -1,5 +1,10 @@
 # SPROUT Architecture & Integration Changes
 
+## Portrait Camera Feed and README Warning (2026-11-30)
+- Changed the phone camera target to portrait 9:16 (720x1280 ideal) and rotate full landscape frames to portrait without cropping when a device supplies landscape sensor output.
+- Changed the laptop Vision preview to a constrained 9:16 portrait window with `object-fit: contain`, and updated placeholder, labels, camera metrics defaults, and integration coverage.
+- Added a README note explaining that the local self-signed HTTPS site can show a browser security warning.
+
 ## Shared Wi-Fi Rover Connection (2026-11-29)
 - ESP32 firmware now joins the same 2.4 GHz Wi-Fi network as the laptop in STA mode only. Removed the standalone SoftAP fallback and its credentials.
 - Firmware waits and retries until the configured network is available; it never starts the rover HTTP API on a private hotspot.

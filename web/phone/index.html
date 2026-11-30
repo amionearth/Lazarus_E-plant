@@ -148,6 +148,8 @@
       border-radius: 12px;
       border: none;
       display: inline-block;
+      cursor: pointer;
+      font-family: inherit;
     }
     /* Hidden camera video element for canvas frame capture */
     #hidden-video {
@@ -161,11 +163,11 @@
 </head>
 <body>
   <!-- Initial User Gesture Overlay -->
-  <div id="start-overlay" onclick="if(window.handleStart){window.handleStart(event);}else{this.style.display='none';}" ontouchstart="if(window.handleStart){window.handleStart(event);}else{this.style.display='none';}">
-    <div class="card" onclick="event.stopPropagation();if(window.handleStart){window.handleStart(event);}else{document.getElementById('start-overlay').style.display='none';}" ontouchstart="event.stopPropagation();if(window.handleStart){window.handleStart(event);}else{document.getElementById('start-overlay').style.display='none';}">
+  <div id="start-overlay">
+    <div class="card">
       <h2>🌱 SPROUT</h2>
-      <p>Tap to initialize camera, microphone, and audio</p>
-      <div class="tap-btn">Tap to start</div>
+      <p id="start-status" role="status">Tap to initialize camera, microphone, and audio</p>
+      <button id="start-button" class="tap-btn" type="button">Tap to start</button>
     </div>
   </div>
 
@@ -350,7 +352,6 @@
   <script src="/face/emotions.js"></script>
   <script src="/face/animations.js"></script>
   <script src="/face/integration.js"></script>
-  <script src="/phone/audio-worklet.js"></script>
   <script src="/phone.js"></script>
 </body>
 </html>

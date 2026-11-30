@@ -20,7 +20,7 @@
 
 1. `/phone` loads the original emotion definitions, animation engine, and public face integration API.
 2. A user tap starts the 60 FPS face, unlocks Web Audio, requests camera and microphone access, and opens `/ws/phone` over WSS.
-3. Camera JPEGs retain the dimensions selected by the phone and use the `0x01` frame prefix. The server keeps the newest frame for `/api/camera/frame`, which the dashboard Vision tab polls.
+3. Camera JPEGs target portrait 9:16 (720x1280 ideal), rotate the full image if the sensor returns landscape, and use the `0x01` frame prefix. The server keeps the newest frame for `/api/camera/frame`, which the portrait dashboard Vision preview polls without cropping.
 4. The AudioWorklet resamples microphone input to 16 kHz mono Int16 PCM, sends 1280-sample chunks with the `0x02` prefix, and stays muted at the output to avoid echo.
 5. The server reports permissions, selected camera dimensions, audio packet count, peak level, and last-packet age to the laptop Phone tab. Phone PCM enters a bounded background queue for KIWI detection, local Whistle transcription, rule-based response generation, Piper synthesis, and playback completion signaling.
 6. When combined camera and microphone permission fails, the phone retries camera-only and reports microphone unavailability.

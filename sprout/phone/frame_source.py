@@ -28,8 +28,8 @@ class PhoneFrameSource:
         # Telemetry & metrics
         self.frame_count: int = 0
         self.dropped_count: int = 0
-        self.width: int = 1280
-        self.height: int = 720
+        self.width: int = 720
+        self.height: int = 1280
         self.last_frame_time: float = 0.0
         self.measured_fps: float = 0.0
         self._fps_history: list[float] = []

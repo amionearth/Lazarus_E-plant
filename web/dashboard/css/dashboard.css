@@ -395,7 +395,9 @@ input[type=range] {
 /* Camera Frame */
 .cam-preview-box {
   background: #000;
-  aspect-ratio: 16/9;
+  width: min(100%, 360px, 39.375vh);
+  aspect-ratio: 9/16;
+  margin: 0 auto;
   border-radius: 8px;
   overflow: hidden;
   position: relative;

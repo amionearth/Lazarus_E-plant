@@ -31,6 +31,8 @@ python -m sprout sim
 
 Open the printed laptop dashboard URL and phone URL. On the phone, accept the local certificate warning, tap the start screen, and grant camera and microphone access.
 
+The SPROUT web app runs on your local machine/network with a self-signed HTTPS certificate. Your browser may show a security risk warning before opening it; proceed only when the address matches the local SPROUT server you started.
+
 ### Run with the rover
 
 Connect the laptop to a 2.4 GHz Wi-Fi network. Put that same network's SSID and password in `firmware/sprout_rover_firmware/secrets.example.h`, upload the firmware, then start the laptop server. The ESP32 joins as a client and does not create its own hotspot:

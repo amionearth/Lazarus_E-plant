@@ -135,7 +135,7 @@ Returns recent ring-buffer logs with optional level filter (`?limit=100&level=IN
 
 ### 2.1 Phone WebSocket (`/ws/phone`)
 - **Binary Ingress (Client -> Server):**
-  - Prefix `0x01` + JPEG bytes: Raw camera frame (1280x720).
+  - Prefix `0x01` + JPEG bytes: Raw uncropped phone camera frame, portrait 9:16 target (720x1280 ideal); actual capture dimensions are reported by phone permission metadata.
   - Prefix `0x02` + Int16 PCM bytes: Mono audio (16,000 Hz).
 - **JSON Messages (Server -> Client):**
   - `{"type": "speak", "id": "...", "text": "...", "audio_url": "...", "emotion": "...", "duration": 2.5}`

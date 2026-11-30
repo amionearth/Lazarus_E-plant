@@ -15,7 +15,7 @@ flowchart TD
     end
 
     subgraph Phone ["iPhone / Android Pet Head Node (WSS :8443)"]
-        CamMic["Phone Camera (720p 16:9)\nPhone Microphone (16 kHz PCM)"]
+        CamMic["Phone Camera (portrait 9:16)\nPhone Microphone (16 kHz PCM)"]
         FaceUI["Sprout Animated Vector Face\n(60 FPS Blinking, Gaze, Mouth Sync)"]
         AudioOut["AudioContext Playback & Captions"]
     end
@@ -63,8 +63,8 @@ flowchart TD
 ## 2. Asynchronous Worker Pipelines
 
 ### 2.1 Video Ingestion & Latest-Frame Buffering
-- **Camera Frame Rate:** Native 1280x720 16:9 stream from phone camera.
-- **Protocol:** Binary WebSocket frame starting with byte `0x01`, followed immediately by raw JPEG payload.
+- **Camera Frame Rate:** Uncropped portrait frame stream targeting a 9:16 aspect ratio (720x1280 ideal). If the phone camera supplies a landscape frame, the phone client rotates the full frame to portrait without cropping.
+- **Protocol:** Binary WebSocket frame starting with byte `0x01`, followed immediately by raw JPEG payload. The laptop preview keeps the portrait aspect ratio and uses `object-fit: contain`.
 - **Buffer Contract:** `PhoneFrameSource` drops old unconsumed frames in O(1) time without blocking ingress. Memory consumption is capped to 1 image in RAM.
 
 ### 2.2 Audio Ingestion & Acoustic Segmentation

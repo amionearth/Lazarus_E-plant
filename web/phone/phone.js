@@ -4,6 +4,8 @@
 
   const $ = (id) => document.getElementById(id);
   const overlay = $("start-overlay");
+  const startButton = $("start-button");
+  const startStatus = $("start-status");
   const video = $("hidden-video");
   const caption = $("speech-caption");
   const listening = $("listening-indicator");
@@ -50,13 +52,15 @@
     const mic = Boolean(stream?.getAudioTracks().some((track) => track.readyState === "live"));
     sendJson({
       type: "permissions", camera, mic, audio: Boolean(audioContext),
-      width: video.videoWidth || 0, height: video.videoHeight || 0,
+      width: video.videoWidth ? Math.min(video.videoWidth, video.videoHeight) : 0,
+      height: video.videoHeight ? Math.max(video.videoWidth, video.videoHeight) : 0,
     });
   }
 
   async function start() {
     if (started) return;
     started = true;
+    if (startStatus) startStatus.textContent = "Requesting camera and microphone access…";
 
     try {
       if (!window.Sprout || !window.SproutEngine) throw new Error("Face animation scripts did not load");
@@ -67,7 +71,12 @@
 
       // Call getUserMedia directly inside the tap handler, before awaiting audio
       // setup. Safari can discard the user gesture after the first await.
-      const videoOptions = { facingMode: { ideal: "user" }, width: { ideal: 1280 }, height: { ideal: 720 } };
+      const videoOptions = {
+        facingMode: { ideal: "user" },
+        aspectRatio: { ideal: 9 / 16 },
+        width: { ideal: 720 },
+        height: { ideal: 1280 },
+      };
       let mediaPromise = navigator.mediaDevices.getUserMedia({
         video: videoOptions,
         audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
@@ -85,6 +94,7 @@
       connect();
       await audioResume;
       stream = await mediaPromise;
+      if (startStatus) startStatus.textContent = "Starting Sprout…";
       if (overlay) overlay.style.display = "none";
       video.srcObject = stream;
       await video.play();
@@ -100,13 +110,17 @@
         caption.textContent = `Camera or microphone unavailable: ${error.message}`;
         caption.classList.add("visible");
       }
+      if (startStatus) startStatus.textContent = `Could not start: ${error.message}. Check Safari site permissions and use HTTPS, then tap to retry.`;
       if (overlay) overlay.style.display = "flex";
     }
   }
 
   window.handleStart = start;
-  overlay?.addEventListener("click", start);
-  overlay?.addEventListener("touchend", (event) => { event.preventDefault(); start(); }, { passive: false });
+  startButton?.addEventListener("click", start);
+  startButton?.addEventListener("touchend", (event) => { event.preventDefault(); start(); }, { passive: false });
+  overlay?.addEventListener("click", (event) => {
+    if (event.target === overlay) start();
+  });
   $("character-container")?.addEventListener("pointerup", (event) => {
     event.preventDefault();
     window.Sprout?.poke();
@@ -144,9 +158,18 @@
       if (sending || socket?.readyState !== WebSocket.OPEN || video.readyState < 2 || !video.videoWidth) return;
       if (socket.bufferedAmount > 2_000_000) return;
       sending = true;
-      canvas.width = video.videoWidth;
-      canvas.height = video.videoHeight;
-      context.drawImage(video, 0, 0, canvas.width, canvas.height);
+      const rotateToPortrait = video.videoWidth > video.videoHeight;
+      canvas.width = rotateToPortrait ? video.videoHeight : video.videoWidth;
+      canvas.height = rotateToPortrait ? video.videoWidth : video.videoHeight;
+      if (rotateToPortrait) {
+        context.save();
+        context.translate(canvas.width, 0);
+        context.rotate(Math.PI / 2);
+        context.drawImage(video, 0, 0, canvas.height, canvas.width);
+        context.restore();
+      } else {
+        context.drawImage(video, 0, 0, canvas.width, canvas.height);
+      }
       canvas.toBlob(async (blob) => {
         try {
           if (!blob || socket?.readyState !== WebSocket.OPEN) return;
