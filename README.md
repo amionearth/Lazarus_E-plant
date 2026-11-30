@@ -87,3 +87,93 @@ Lazarus_E-plant/
 - Physical hardware was not available for the automated software verification; test rover wiring and motor safety on a controlled bench before operation.
 
 Good luck, and happy building!
+
+## Media Gallery
+
+### Project screenshots
+
+| SPROUT preview | SPROUT interface |
+| --- | --- |
+| ![SPROUT project screenshot](media/Screenshot%202026-11-28%20230739.png) | ![SPROUT project screenshot](media/Screenshot%202026-11-29%20051906.png) |
+
+### Demo videos
+
+<details>
+<summary>Video 0</summary>
+
+<video src="media/0.mp4" controls width="640"></video>
+
+[Open video 0](media/0.mp4)
+</details>
+
+<details>
+<summary>Video 1</summary>
+
+<video src="media/1.mp4" controls width="640"></video>
+
+[Open video 1](media/1.mp4)
+</details>
+
+<details>
+<summary>Video 2</summary>
+
+<video src="media/2.mp4" controls width="640"></video>
+
+[Open video 2](media/2.mp4)
+</details>
+
+<details>
+<summary>Video 3</summary>
+
+<video src="media/3.mp4" controls width="640"></video>
+
+[Open video 3](media/3.mp4)
+</details>
+
+<details>
+<summary>Video 4</summary>
+
+<video src="media/4.mp4" controls width="640"></video>
+
+[Open video 4](media/4.mp4)
+</details>
+
+<details>
+<summary>Video 5</summary>
+
+<video src="media/5.mp4" controls width="640"></video>
+
+[Open video 5](media/5.mp4)
+</details>
+
+<details>
+<summary>Video 6</summary>
+
+<video src="media/6.mp4" controls width="640"></video>
+
+[Open video 6](media/6.mp4)
+</details>
+
+<details>
+<summary>Video 7</summary>
+
+<video src="media/7.mp4" controls width="640"></video>
+
+[Open video 7](media/7.mp4)
+</details>
+
+<details>
+<summary>Video 8</summary>
+
+<video src="media/8.mp4" controls width="640"></video>
+
+[Open video 8](media/8.mp4)
+</details>
+
+<details>
+<summary>Video 9</summary>
+
+<video src="media/9.mp4" controls width="640"></video>
+
+[Open video 9](media/9.mp4)
+</details>
