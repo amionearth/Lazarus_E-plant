@@ -92,33 +92,17 @@ Good luck, and happy building!
 
 ### Photos
 
-#### IMG_4501
-
-![IMG_4501](media/IMG_4501.jpg)
-
-#### IMG_4509
-
-![IMG_4509](media/IMG_4509.jpg)
-
-#### IMG_4598
-
-![IMG_4598](media/IMG_4598.jpg)
-
-#### IMG_8700
-
-![IMG_8700](media/IMG_8700.jpg)
-
 #### Screenshot 2026-11-28 230739
 
-![Screenshot 2026-11-28 230739](media/Screenshot 2026-11-28 230739.png)
+![Screenshot 2026-11-28 230739](media/Screenshot%202026-11-28%20230739.png)
 
 #### Screenshot 2026-11-29 005550
 
-![Screenshot 2026-11-29 005550](media/Screenshot 2026-11-29 005550.png)
+![Screenshot 2026-11-29 005550](media/Screenshot%202026-11-29%20005550.png)
 
 #### Screenshot 2026-11-29 051906
 
-![Screenshot 2026-11-29 051906](media/Screenshot 2026-11-29 051906.png)
+![Screenshot 2026-11-29 051906](media/Screenshot%202026-11-29%20051906.png)
 
 ### Demo videos
 
