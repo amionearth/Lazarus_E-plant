@@ -122,64 +122,13 @@ Good luck, and happy building!
 
 ### Demo videos
 
-Select a thumbnail to open its video file.
-
-#### Demo 0
-
-[![Preview of demo 0](media/previews/video-0.jpg)](media/0.mp4)
-
-[Open or download demo 0](media/0.mp4)
-
-#### Demo 1
-
-[![Preview of demo 1](media/previews/video-1.jpg)](media/1.mp4)
-
-[Open or download demo 1](media/1.mp4)
-
-#### Demo 2
-
-[![Preview of demo 2](media/previews/video-2.jpg)](media/2.mp4)
-
-[Open or download demo 2](media/2.mp4)
-
-#### Demo 3
-
-[![Preview of demo 3](media/previews/video-3.jpg)](media/3.mp4)
-
-[Open or download demo 3](media/3.mp4)
-
-#### Demo 4
-
-[![Preview of demo 4](media/previews/video-4.jpg)](media/4.mp4)
-
-[Open or download demo 4](media/4.mp4)
-
-#### Demo 5
-
-[![Preview of demo 5](media/previews/video-5.jpg)](media/5.mp4)
-
-[Open or download demo 5](media/5.mp4)
-
-#### Demo 6
-
-[![Preview of demo 6](media/previews/video-6.jpg)](media/6.mp4)
-
-[Open or download demo 6](media/6.mp4)
-
-#### Demo 7
-
-[![Preview of demo 7](media/previews/video-7.jpg)](media/7.mp4)
-
-[Open or download demo 7](media/7.mp4)
-
-#### Demo 8
-
-[![Preview of demo 8](media/previews/video-8.jpg)](media/8.mp4)
-
-[Open or download demo 8](media/8.mp4)
-
-#### Demo 9
-
-[![Preview of demo 9](media/previews/video-9.jpg)](media/9.mp4)
-
-[Open or download demo 9](media/9.mp4)
+- 🎥 [Demo video 0](media/0.mp4)
+- 🎥 [Demo video 1](media/1.mp4)
+- 🎥 [Demo video 2](media/2.mp4)
+- 🎥 [Demo video 3](media/3.mp4)
+- 🎥 [Demo video 4](media/4.mp4)
+- 🎥 [Demo video 5](media/5.mp4)
+- 🎥 [Demo video 6](media/6.mp4)
+- 🎥 [Demo video 7](media/7.mp4)
+- 🎥 [Demo video 8](media/8.mp4)
+- 🎥 [Demo video 9](media/9.mp4)
