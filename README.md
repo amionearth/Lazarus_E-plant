@@ -90,90 +90,96 @@ Good luck, and happy building!
 
 ## Media Gallery
 
-### Project screenshots
+### Photos
 
-| SPROUT preview | SPROUT interface |
-| --- | --- |
-| ![SPROUT project screenshot](media/Screenshot%202026-11-28%20230739.png) | ![SPROUT project screenshot](media/Screenshot%202026-11-29%20051906.png) |
+#### IMG_4501
+
+![IMG_4501](media/IMG_4501.jpg)
+
+#### IMG_4509
+
+![IMG_4509](media/IMG_4509.jpg)
+
+#### IMG_4598
+
+![IMG_4598](media/IMG_4598.jpg)
+
+#### IMG_8700
+
+![IMG_8700](media/IMG_8700.jpg)
+
+#### Screenshot 2026-11-28 230739
+
+![Screenshot 2026-11-28 230739](media/Screenshot 2026-11-28 230739.png)
+
+#### Screenshot 2026-11-29 005550
+
+![Screenshot 2026-11-29 005550](media/Screenshot 2026-11-29 005550.png)
+
+#### Screenshot 2026-11-29 051906
+
+![Screenshot 2026-11-29 051906](media/Screenshot 2026-11-29 051906.png)
 
 ### Demo videos
 
-<details>
-<summary>Video 0</summary>
+Select a thumbnail to open its video file.
 
-<video src="media/0.mp4" controls width="640"></video>
+#### Demo 0
 
-[Open video 0](media/0.mp4)
-</details>
+[![Preview of demo 0](media/previews/video-0.jpg)](media/0.mp4)
 
-<details>
-<summary>Video 1</summary>
+[Open or download demo 0](media/0.mp4)
 
-<video src="media/1.mp4" controls width="640"></video>
+#### Demo 1
 
-[Open video 1](media/1.mp4)
-</details>
+[![Preview of demo 1](media/previews/video-1.jpg)](media/1.mp4)
 
-<details>
-<summary>Video 2</summary>
+[Open or download demo 1](media/1.mp4)
 
-<video src="media/2.mp4" controls width="640"></video>
+#### Demo 2
 
-[Open video 2](media/2.mp4)
-</details>
+[![Preview of demo 2](media/previews/video-2.jpg)](media/2.mp4)
 
-<details>
-<summary>Video 3</summary>
+[Open or download demo 2](media/2.mp4)
 
-<video src="media/3.mp4" controls width="640"></video>
+#### Demo 3
 
-[Open video 3](media/3.mp4)
-</details>
+[![Preview of demo 3](media/previews/video-3.jpg)](media/3.mp4)
 
-<details>
-<summary>Video 4</summary>
+[Open or download demo 3](media/3.mp4)
 
-<video src="media/4.mp4" controls width="640"></video>
+#### Demo 4
 
-[Open video 4](media/4.mp4)
-</details>
+[![Preview of demo 4](media/previews/video-4.jpg)](media/4.mp4)
 
-<details>
-<summary>Video 5</summary>
+[Open or download demo 4](media/4.mp4)
 
-<video src="media/5.mp4" controls width="640"></video>
+#### Demo 5
 
-[Open video 5](media/5.mp4)
-</details>
+[![Preview of demo 5](media/previews/video-5.jpg)](media/5.mp4)
 
-<details>
-<summary>Video 6</summary>
+[Open or download demo 5](media/5.mp4)
 
-<video src="media/6.mp4" controls width="640"></video>
+#### Demo 6
 
-[Open video 6](media/6.mp4)
-</details>
+[![Preview of demo 6](media/previews/video-6.jpg)](media/6.mp4)
 
-<details>
-<summary>Video 7</summary>
+[Open or download demo 6](media/6.mp4)
 
-<video src="media/7.mp4" controls width="640"></video>
+#### Demo 7
 
-[Open video 7](media/7.mp4)
-</details>
+[![Preview of demo 7](media/previews/video-7.jpg)](media/7.mp4)
 
-<details>
-<summary>Video 8</summary>
+[Open or download demo 7](media/7.mp4)
 
-<video src="media/8.mp4" controls width="640"></video>
+#### Demo 8
 
-[Open video 8](media/8.mp4)
-</details>
+[![Preview of demo 8](media/previews/video-8.jpg)](media/8.mp4)
 
-<details>
-<summary>Video 9</summary>
+[Open or download demo 8](media/8.mp4)
 
-<video src="media/9.mp4" controls width="640"></video>
+#### Demo 9
 
-[Open video 9](media/9.mp4)
-</details>
+[![Preview of demo 9](media/previews/video-9.jpg)](media/9.mp4)
+
+[Open or download demo 9](media/9.mp4)
